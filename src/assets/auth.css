@@ -1,0 +1,285 @@
+.login-page,
+.register-page {
+  --ink: #172923;
+  --forest: #174537;
+  --mint: #c4e1a3;
+  --paper: #f5f4ee;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+  color: var(--ink);
+  background: var(--paper);
+  font-family: 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
+}
+
+.login-story,
+.register-story {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 42px 56px 36px;
+  color: #f5f4ee;
+  background-color: var(--forest);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0,
+    transparent 48px,
+    rgb(255 255 255 / 3%) 49px,
+    rgb(255 255 255 / 3%) 50px
+  );
+}
+
+.login-page .wordmark,
+.register-page .wordmark {
+  width: fit-content;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-decoration: none;
+}
+
+.login-page .wordmark span,
+.register-page .wordmark span {
+  color: var(--mint);
+}
+
+.story-copy {
+  padding: 48px 0;
+}
+
+.login-page .eyebrow,
+.register-page .eyebrow {
+  margin-bottom: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.story-copy .eyebrow {
+  color: var(--mint);
+}
+
+.story-copy h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(48px, 6vw, 82px);
+  font-weight: 400;
+  line-height: 1.02;
+}
+
+.story-note {
+  margin-top: 24px;
+  color: rgb(245 244 238 / 72%);
+  font-size: 16px;
+}
+
+.register-page .story-note {
+  max-width: 360px;
+}
+
+.story-footer,
+.panel-footer {
+  font-size: 12px;
+}
+
+.story-footer {
+  color: rgb(245 244 238 / 65%);
+}
+
+.login-panel,
+.register-panel {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 64px clamp(36px, 8vw, 112px);
+}
+
+.login-form-wrap,
+.register-form-wrap {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+}
+
+.login-page .form-eyebrow,
+.register-page .form-eyebrow {
+  margin-bottom: 14px;
+  color: #64816b;
+}
+
+.login-form-wrap h2,
+.register-form-wrap h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 42px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.form-intro {
+  margin-top: 10px;
+  color: #68736b;
+  font-size: 14px;
+}
+
+.login-form,
+.register-form {
+  display: grid;
+  gap: 10px;
+}
+
+.login-form {
+  margin-top: 36px;
+}
+
+.register-form {
+  margin-top: 30px;
+}
+
+.login-form label,
+.register-form label {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.login-form input,
+.register-form input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1px solid #d4d9cf;
+  border-radius: 3px;
+  outline: none;
+  background: #fffefa;
+  color: var(--ink);
+  font: inherit;
+}
+
+.login-form input:focus-visible,
+.register-form input:focus-visible {
+  border-color: var(--forest);
+  box-shadow: 0 0 0 3px rgb(23 69 55 / 12%);
+}
+
+.login-form input::placeholder,
+.register-form input::placeholder {
+  color: #9aa198;
+}
+
+.login-form button,
+.register-form button {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--forest);
+  color: white;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.login-form button:hover,
+.register-form button:hover {
+  background: #215b47;
+}
+
+.login-form button:focus-visible,
+.register-form button:focus-visible {
+  outline: 3px solid #9cbf7a;
+  outline-offset: 3px;
+}
+
+.login-form button span,
+.register-form button span {
+  color: var(--mint);
+  font-size: 20px;
+}
+
+.form-message {
+  color: #8a4a32;
+  font-size: 13px;
+}
+
+.register-prompt,
+.login-prompt {
+  margin-top: 22px;
+  color: #68736b;
+  font-size: 13px;
+}
+
+.register-prompt a,
+.login-prompt a {
+  color: var(--forest);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.login-page .panel-footer {
+  margin-top: 48px;
+}
+
+.register-page .panel-footer {
+  margin-top: 40px;
+}
+
+.panel-footer {
+  color: #858d84;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .login-page,
+  .register-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-story,
+  .register-story {
+    min-height: 260px;
+    padding: 26px 28px;
+  }
+
+  .story-copy {
+    padding: 34px 0 22px;
+  }
+
+  .story-copy .eyebrow {
+    margin-bottom: 12px;
+  }
+
+  .story-copy h1 {
+    font-size: 48px;
+  }
+
+  .story-note,
+  .story-footer {
+    display: none;
+  }
+
+  .login-panel,
+  .register-panel {
+    min-height: auto;
+    padding: 52px 28px 30px;
+  }
+
+  .register-panel {
+    padding-top: 46px;
+  }
+
+  .login-page .panel-footer {
+    margin-top: 36px;
+  }
+
+  .register-page .panel-footer {
+    margin-top: 32px;
+  }
+}
