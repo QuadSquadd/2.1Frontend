@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 type NavigationTab = {
@@ -10,18 +10,46 @@ type NavigationTab = {
 
 const authStore = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 
 const catalogTab: NavigationTab = { label: 'Catalogus', to: '/literature' }
 
-const tabsByRole: Record<string, NavigationTab[]> = {
-  STUDENT: [catalogTab, { label: 'Mijn leeslijst', to: '/reading-list' }],
-  TEACHER: [catalogTab],
-  ADMIN: [catalogTab],
+const userLinksByRole: Record<string, NavigationTab[]> = {
+  TEACHER: [{ label: 'Mijn studenten', to: '/my-students' }],
+  STUDENT: [
+    { label: 'Mijn leesprofiel', to: '/reading-profile' },
+    { label: 'Mijn leesadvies', to: '/reading-advice' },
+    { label: 'Mijn leeslijst', to: '/reading-list' },
+    { label: 'Mijn docent', to: '/my-teacher' },
+  ],
 }
 
-const tabs = computed(() => tabsByRole[authStore.role ?? ''] ?? [])
+const tabs = computed(() => (authStore.role ? [catalogTab] : []))
+const userLinks = computed(() => userLinksByRole[authStore.role ?? ''] ?? [])
+
+const isMenuOpen = ref(false)
+const menuRoot = ref<HTMLElement | null>(null)
+
+function closeOnOutsideClick(event: MouseEvent) {
+  if (menuRoot.value && !menuRoot.value.contains(event.target as Node)) isMenuOpen.value = false
+}
+
+function closeOnEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape') isMenuOpen.value = false
+}
+
+onMounted(() => {
+  document.addEventListener('click', closeOnOutsideClick)
+  document.addEventListener('keydown', closeOnEscape)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeOnOutsideClick)
+  document.removeEventListener('keydown', closeOnEscape)
+})
 
 async function logout() {
+  isMenuOpen.value = false
   authStore.clearAccessToken()
   await router.push({ name: 'login' })
 }
@@ -40,7 +68,26 @@ async function logout() {
         </RouterLink>
       </nav>
 
-      <button class="logout-button" type="button" @click="logout">Uitloggen</button>
+      <div ref="menuRoot" class="user-menu">
+        <button class="user-button" type="button" aria-label="Gebruikersmenu" aria-haspopup="menu"
+          :aria-expanded="isMenuOpen" @click="isMenuOpen = !isMenuOpen">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+          </svg>
+        </button>
+
+        <div v-if="isMenuOpen" class="user-dropdown" role="menu">
+          <RouterLink v-for="link in userLinks" :key="link.to" class="dropdown-item" role="menuitem" :to="link.to"
+            :class="{ 'is-active': route.path === link.to }" @click="isMenuOpen = false">
+            {{ link.label }}
+          </RouterLink>
+          <button class="dropdown-item dropdown-logout" type="button" role="menuitem" @click="logout">
+            Uitloggen
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 </template>
@@ -103,23 +150,68 @@ async function logout() {
   color: var(--paper);
 }
 
-.logout-button {
-  min-height: 40px;
-  padding: 0 14px;
+.user-menu {
+  position: relative;
+}
+
+.user-button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
   border: 1px solid rgb(245 244 238 / 55%);
-  border-radius: 3px;
+  border-radius: 50%;
   background: transparent;
   color: inherit;
-  font: inherit;
   cursor: pointer;
 }
 
-.logout-button:hover {
-  background: rgb(255 255 255 / 9%);
+.user-button:hover,
+.user-button[aria-expanded='true'] {
+  background: rgb(255 255 255 / 12%);
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 10;
+  min-width: 200px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 22%);
+}
+
+.dropdown-item {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #172923;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dropdown-item:hover,
+.dropdown-item.is-active {
+  background: var(--mint);
+}
+
+.dropdown-logout {
+  margin-top: 4px;
+  border-top: 1px solid #d7dbd0;
+  border-radius: 0 0 3px 3px;
 }
 
 .navbar-tab:focus-visible,
-.logout-button:focus-visible {
+.user-button:focus-visible,
+.dropdown-item:focus-visible {
   outline: 3px solid var(--mint);
   outline-offset: 3px;
 }

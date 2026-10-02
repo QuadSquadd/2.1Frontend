@@ -1,20 +1,29 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { getLiterature, type Literature, addLiteratureToReadingList } from '@/api/generated/bookie'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getLiterature, getReadingList, type Literature, addLiteratureToReadingList } from '@/api/generated/bookie'
 import { useAuthStore } from '@/stores/auth'
 import AppNavbar from '@/components/AppNavbar.vue'
 import LiteratureItem from '@/components/LiteratureItem.vue'
 import LiteratureListSkeleton from '@/components/LiteratureListSkeleton.vue'
 import LiteratureDetailsDialog from '@/components/LiteratureDetailsDialog.vue'
-import ReadingListActionButton from '@/components/ReadingListActionButton.vue'
+import AddToReadingListButton from '@/components/AddToReadingListButton.vue'
 
 const authStore = useAuthStore()
+const route = useRoute()
+const router = useRouter()
 const literature = ref<Literature[]>([])
 const selectedLiterature = ref<Literature | null>(null)
-const search = ref('')
-const selectedGenre = ref('')
-const selectedLevel = ref('')
-const selectedType = ref('')
+
+function queryValue(key: string): string {
+  const value = route.query[key]
+  return (Array.isArray(value) ? value[0] : value) ?? ''
+}
+
+const search = ref(queryValue('search'))
+const selectedGenre = ref(queryValue('genre'))
+const selectedLevel = ref(queryValue('level'))
+const selectedType = ref(queryValue('type'))
 const isLoading = ref(true)
 const errorMessage = ref('')
 const readingListStatus = ref<Record<string, 'adding' | 'added' | 'already-added' | 'error'>>({})
@@ -26,6 +35,17 @@ function showLiteratureDetails(item: Literature) {
 function closeLiteratureDetails() {
   selectedLiterature.value = null
 }
+
+watch([search, selectedGenre, selectedLevel, selectedType], () => {
+  const filters = {
+    search: search.value.trim(),
+    genre: selectedGenre.value,
+    level: selectedLevel.value,
+    type: selectedType.value,
+  }
+  const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value))
+  void router.replace({ query })
+})
 
 function uniqueSortedOptions(values: string[]): string[] {
   const genresByName = new Map<string, string>()
@@ -76,6 +96,16 @@ const filteredLiterature = computed(() => {
   })
 })
 
+// Waarden uit een gedeelde link die niet (meer) bestaan, zouden anders een lege lijst geven.
+function clearUnknownFilters() {
+  const known = (options: string[], value: string) =>
+    options.some((option) => option.toLocaleLowerCase() === value.toLocaleLowerCase())
+
+  if (selectedGenre.value && !known(availableGenres.value, selectedGenre.value)) selectedGenre.value = ''
+  if (selectedLevel.value && !known(availableLevels.value, selectedLevel.value)) selectedLevel.value = ''
+  if (selectedType.value && !known(availableTypes.value, selectedType.value)) selectedType.value = ''
+}
+
 async function loadLiterature() {
   errorMessage.value = ''
   isLoading.value = true
@@ -87,14 +117,22 @@ async function loadLiterature() {
   }
 
   try {
-    const result = await getLiterature({
-      headers: {
-        Authorization: `Bearer ${authStore.accessToken}`,
-      },
-    })
+    const headers = { Authorization: `Bearer ${authStore.accessToken}` }
+    const studentId = authStore.studentId
+    const [result, listResult] = await Promise.all([
+      getLiterature({ headers }),
+      authStore.role === 'STUDENT' && studentId ? getReadingList(studentId, { headers }) : null,
+    ])
 
     if (result.status === 200) {
       literature.value = result.data
+      clearUnknownFilters()
+
+      if (listResult?.status === 200) {
+        for (const entry of listResult.data.items) {
+          readingListStatus.value[entry.literatureId._id] = 'already-added'
+        }
+      }
       return
     }
 
@@ -217,8 +255,8 @@ onMounted(loadLiterature)
         <LiteratureItem v-for="item in filteredLiterature" :key="item._id" :literature="item"
           @select="showLiteratureDetails">
           <template #controls>
-            <ReadingListActionButton v-if="authStore.role === 'STUDENT'" action="add"
-              :status="readingListStatus[item._id]" @activate="addToReadingList(item)" />
+            <AddToReadingListButton v-if="authStore.role === 'STUDENT'" :status="readingListStatus[item._id]"
+              @activate="addToReadingList(item)" />
           </template>
         </LiteratureItem>
       </div>
@@ -226,8 +264,8 @@ onMounted(loadLiterature)
       <LiteratureDetailsDialog v-if="selectedLiterature" :literature="selectedLiterature"
         @close="closeLiteratureDetails">
         <template #actions="{ literature: selectedItem }">
-          <ReadingListActionButton v-if="authStore.role === 'STUDENT'" action="add"
-            :status="readingListStatus[selectedItem._id]" @activate="addToReadingList(selectedItem)" />
+          <AddToReadingListButton v-if="authStore.role === 'STUDENT'" :status="readingListStatus[selectedItem._id]"
+            @activate="addToReadingList(selectedItem)" />
         </template>
       </LiteratureDetailsDialog>
     </section>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import {
+  addRatingToLiterature,
   getReadingList,
   removeLiteratureFromReadingList,
   type Literature,
@@ -11,7 +12,8 @@ import AppNavbar from '@/components/AppNavbar.vue'
 import LiteratureItem from '@/components/LiteratureItem.vue'
 import LiteratureListSkeleton from '@/components/LiteratureListSkeleton.vue'
 import LiteratureDetailsDialog from '@/components/LiteratureDetailsDialog.vue'
-import ReadingListActionButton from '@/components/ReadingListActionButton.vue'
+import RemoveFromReadingListButton from '@/components/RemoveFromReadingListButton.vue'
+import ReadingListRating from '@/components/ReadingListRating.vue'
 
 const authStore = useAuthStore()
 const readingList = ref<ReadingList | null>(null)
@@ -19,6 +21,35 @@ const selectedLiterature = ref<Literature | null>(null)
 const isLoading = ref(true)
 const errorMessage = ref('')
 const removalStatus = ref<Record<string, 'removing' | 'removed' | 'error'>>({})
+const savingRatings = ref<Record<string, boolean>>({})
+const ratingError = ref('')
+
+async function updateRating(literatureId: string, change: { read: boolean; rating?: number }) {
+  if (!authStore.accessToken) return
+
+  ratingError.value = ''
+  savingRatings.value[literatureId] = true
+
+  try {
+    const result = await addRatingToLiterature(
+      { literatureId, ...change },
+      { headers: { Authorization: `Bearer ${authStore.accessToken}` } },
+    )
+
+    if (result.status === 201) {
+      readingList.value = result.data
+    } else if (result.status === 401) {
+      authStore.clearAccessToken()
+    } else {
+      ratingError.value = 'Je beoordeling kon niet worden opgeslagen.'
+    }
+  } catch (error: unknown) {
+    console.error('Saving rating failed:', error)
+    ratingError.value = 'Je beoordeling kon niet worden opgeslagen.'
+  } finally {
+    savingRatings.value[literatureId] = false
+  }
+}
 
 function showLiteratureDetails(literature: Literature) {
   selectedLiterature.value = literature
@@ -139,10 +170,13 @@ onMounted(loadReadingList)
       </p>
 
       <div v-else-if="readingList" class="reading-list-items" aria-label="Mijn leeslijst">
+        <p v-if="ratingError" class="state-message" role="alert">{{ ratingError }}</p>
         <LiteratureItem v-for="item in readingList.items" :key="item.literatureId._id" :literature="item.literatureId"
           @select="showLiteratureDetails">
           <template #controls>
-            <ReadingListActionButton action="remove" :status="removalStatus[item.literatureId._id]"
+            <ReadingListRating :read="item.read" :rating="item.rating" :busy="savingRatings[item.literatureId._id]"
+              @change="updateRating(item.literatureId._id, $event)" />
+            <RemoveFromReadingListButton :status="removalStatus[item.literatureId._id]"
               @activate="removeFromReadingList(item.literatureId)" />
           </template>
         </LiteratureItem>
@@ -150,7 +184,7 @@ onMounted(loadReadingList)
     </section>
     <LiteratureDetailsDialog v-if="selectedLiterature" :literature="selectedLiterature" @close="closeLiteratureDetails">
       <template #actions="{ literature: selectedItem }">
-        <ReadingListActionButton action="remove" :status="removalStatus[selectedItem._id]"
+        <RemoveFromReadingListButton :status="removalStatus[selectedItem._id]"
           @activate="removeFromReadingList(selectedItem)" />
       </template>
     </LiteratureDetailsDialog>

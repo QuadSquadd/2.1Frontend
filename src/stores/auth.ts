@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { jwtDecode } from 'jwt-decode'
+import { useReadingProfileDraftStore } from '@/stores/readingProfileDraft'
 
 type AccessTokenPayload = {
   role?: string
@@ -39,6 +40,7 @@ export const useAuthStore = defineStore('auth', () => {
   function clearAccessToken() {
     accessToken.value = null
     sessionStorage.removeItem('access_token')
+    useReadingProfileDraftStore().clearDraft()
   }
 
   return { accessToken, role, studentId, setAccessToken, clearAccessToken }

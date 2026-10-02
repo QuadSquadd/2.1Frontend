@@ -51,6 +51,15 @@ export interface LoginDto {
   password: string;
 }
 
+export type ReadingProfileDesiredLength = typeof ReadingProfileDesiredLength[keyof typeof ReadingProfileDesiredLength];
+
+
+export const ReadingProfileDesiredLength = {
+  short: 'short',
+  medium: 'medium',
+  long: 'long',
+} as const;
+
 export type ReadingProfileAnswers = {[key: string]: string};
 
 export interface ReadingProfile {
@@ -60,10 +69,22 @@ export interface ReadingProfile {
   readingLevel: string;
   genres: string[];
   themes: string[];
-  desiredLength: string;
+  desiredLength: ReadingProfileDesiredLength;
   readingGoal: string;
   answers: ReadingProfileAnswers;
 }
+
+/**
+ * Preferred length of literature.
+ */
+export type UpsertReadingProfileDtoDesiredLength = typeof UpsertReadingProfileDtoDesiredLength[keyof typeof UpsertReadingProfileDtoDesiredLength];
+
+
+export const UpsertReadingProfileDtoDesiredLength = {
+  short: 'short',
+  medium: 'medium',
+  long: 'long',
+} as const;
 
 /**
  * Answers keyed by question ID.
@@ -78,7 +99,7 @@ export interface UpsertReadingProfileDto {
   /** Preferred themes in literature. */
   themes: string[];
   /** Preferred length of literature. */
-  desiredLength: string;
+  desiredLength: UpsertReadingProfileDtoDesiredLength;
   /** The student's reading goal. */
   readingGoal: string;
   /** Answers keyed by question ID. */
@@ -124,6 +145,22 @@ export interface ChangeLiteratureDto {
      * @pattern ^[0-9a-fA-F]{24}$
      */
   literatureId: string;
+}
+
+export interface AddRatingDto {
+  /**
+     * MongoDB ObjectId of a literature item in the reading list.
+     * @pattern ^[0-9a-fA-F]{24}$
+     */
+  literatureId: string;
+  /**
+     * Integer rating from 1 to 5. Omit to keep the current rating; it is cleared when read is false.
+     * @minimum 1
+     * @maximum 5
+     */
+  rating?: number;
+  /** Whether the student has read the literature item. */
+  read: boolean;
 }
 
 export type getLiteratureResponse200 = {
@@ -382,6 +419,11 @@ export type upsertReadingProfileResponse201 = {
   status: 201
 }
 
+export type upsertReadingProfileResponse400 = {
+  data: ApiErrorResponseDto
+  status: 400
+}
+
 export type upsertReadingProfileResponse401 = {
   data: ApiErrorResponseDto
   status: 401
@@ -400,7 +442,7 @@ export type upsertReadingProfileResponse500 = {
 export type upsertReadingProfileResponseSuccess = (upsertReadingProfileResponse201) & {
   headers: Headers;
 };
-export type upsertReadingProfileResponseError = (upsertReadingProfileResponse401 | upsertReadingProfileResponse403 | upsertReadingProfileResponse500) & {
+export type upsertReadingProfileResponseError = (upsertReadingProfileResponse400 | upsertReadingProfileResponse401 | upsertReadingProfileResponse403 | upsertReadingProfileResponse500) & {
   headers: Headers;
 };
 
@@ -1051,4 +1093,85 @@ const res = await fetch(getRemoveLiteratureFromReadingListUrl(studentId),
 
   const data: removeLiteratureFromReadingListResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as removeLiteratureFromReadingListResponse
+}
+
+
+
+export type addRatingToLiteratureResponse201 = {
+  data: ReadingList
+  status: 201
+}
+
+export type addRatingToLiteratureResponse400 = {
+  data: ApiErrorResponseDto
+  status: 400
+}
+
+export type addRatingToLiteratureResponse401 = {
+  data: ApiErrorResponseDto
+  status: 401
+}
+
+export type addRatingToLiteratureResponse403 = {
+  data: ApiErrorResponseDto
+  status: 403
+}
+
+export type addRatingToLiteratureResponse404 = {
+  data: ApiErrorResponseDto
+  status: 404
+}
+
+export type addRatingToLiteratureResponse500 = {
+  data: ApiErrorResponseDto
+  status: 500
+}
+
+export type addRatingToLiteratureResponseSuccess = (addRatingToLiteratureResponse201) & {
+  headers: Headers;
+};
+export type addRatingToLiteratureResponseError = (addRatingToLiteratureResponse400 | addRatingToLiteratureResponse401 | addRatingToLiteratureResponse403 | addRatingToLiteratureResponse404 | addRatingToLiteratureResponse500) & {
+  headers: Headers;
+};
+
+export type addRatingToLiteratureResponse = (addRatingToLiteratureResponseSuccess | addRatingToLiteratureResponseError)
+
+export const getAddRatingToLiteratureUrl = () => {
+
+
+
+
+  return `http://localhost:3000/readinglist`
+}
+
+export const addRatingToLiterature = async (addRatingDto: AddRatingDto, options?: RequestInit): Promise<addRatingToLiteratureResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getAddRatingToLiteratureUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(addRatingDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: addRatingToLiteratureResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as addRatingToLiteratureResponse
 }
