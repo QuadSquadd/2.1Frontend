@@ -32,6 +32,7 @@ jobs:
   e2e:
     name: End-to-end tests
     runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
     services:
       postgres:
         image: postgres:17-alpine
@@ -39,8 +40,6 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: TestPostLu1
-        ports:
-          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d TestPostLu1"
           --health-interval 10s
@@ -48,16 +47,14 @@ jobs:
           --health-retries 10
       mongodb:
         image: mongo:8.0
-        ports:
-          - 27017:27017
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
     env:
-      E2E_POST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/TestPostLu1?schema=public
-      E2E_MONGO_DATABASE_URL: mongodb://localhost:27017/TestMongoLu1?authSource=admin
+      E2E_POST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/TestPostLu1?schema=public
+      E2E_MONGO_DATABASE_URL: mongodb://mongodb:27017/TestMongoLu1?authSource=admin
     steps:
       - name: Check out frontend
         uses: actions/checkout@v4
@@ -88,15 +85,6 @@ jobs:
 
       - name: Build frontend
         run: npm run build
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
 
       - name: Generate Prisma Client and apply migrations
         run: |
