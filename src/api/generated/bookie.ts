@@ -111,6 +111,10 @@ export interface Student {
   name: string;
 }
 
+export interface SetTeacherResponse {
+  studentId: string;
+}
+
 export interface Teacher {
   id: string;
   name: string;
@@ -605,7 +609,7 @@ export const getAllStudents = async ( options?: RequestInit): Promise<getAllStud
 
 
 export type assignTeacherToStudentResponse201 = {
-  data: string
+  data: SetTeacherResponse
   status: 201
 }
 

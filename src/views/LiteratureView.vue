@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getLiterature, getReadingList, type Literature, addLiteratureToReadingList } from '@/api/generated/bookie'
 import { useAuthStore } from '@/stores/auth'
+import { readingLengths } from '@/constants/readingLengths'
 import AppNavbar from '@/components/AppNavbar.vue'
 import LiteratureItem from '@/components/LiteratureItem.vue'
 import LiteratureListSkeleton from '@/components/LiteratureListSkeleton.vue'
@@ -23,10 +24,13 @@ function queryValue(key: string): string {
 const search = ref(queryValue('search'))
 const selectedGenre = ref(queryValue('genre'))
 const selectedLevel = ref(queryValue('level'))
+const selectedLength = ref(queryValue('length'))
 const selectedType = ref(queryValue('type'))
 const isLoading = ref(true)
 const errorMessage = ref('')
 const readingListStatus = ref<Record<string, 'adding' | 'added' | 'already-added' | 'error'>>({})
+const itemsPerPage = 15
+const currentPage = ref(1)
 
 function showLiteratureDetails(item: Literature) {
   selectedLiterature.value = item
@@ -36,11 +40,14 @@ function closeLiteratureDetails() {
   selectedLiterature.value = null
 }
 
-watch([search, selectedGenre, selectedLevel, selectedType], () => {
+watch([search, selectedGenre, selectedLevel, selectedLength, selectedType], () => {
+  currentPage.value = 1
+
   const filters = {
     search: search.value.trim(),
     genre: selectedGenre.value,
     level: selectedLevel.value,
+    length: selectedLength.value,
     type: selectedType.value,
   }
   const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value))
@@ -77,6 +84,7 @@ const filteredLiterature = computed(() => {
   const query = search.value.trim().toLocaleLowerCase()
   const normalizedGenre = selectedGenre.value.toLocaleLowerCase()
   const normalizedLevel = selectedLevel.value.toLocaleLowerCase()
+  const normalizedLength = selectedLength.value.toLocaleLowerCase()
   const normalizedType = selectedType.value.toLocaleLowerCase()
 
   return literature.value.filter((item) => {
@@ -89,12 +97,33 @@ const filteredLiterature = computed(() => {
       )
     const matchesLevel = !normalizedLevel ||
       item.level.trim().toLocaleLowerCase() === normalizedLevel
+    const matchesLength = !normalizedLength || (
+      item.length !== undefined && (
+        (normalizedLength === 'short' && item.length <= 150) ||
+        (normalizedLength === 'medium' && item.length >= 151 && item.length <= 300) ||
+        (normalizedLength === 'long' && item.length > 300)
+      )
+    )
     const matchesType = !normalizedType ||
       item.type.trim().toLocaleLowerCase() === normalizedType
 
-    return matchesSearch && matchesGenre && matchesLevel && matchesType
+    return matchesSearch && matchesGenre && matchesLevel && matchesLength && matchesType
   })
 })
+
+const pageCount = computed(() =>
+  Math.ceil(filteredLiterature.value.length / itemsPerPage),
+)
+const paginatedLiterature = computed(() => {
+  const start = (currentPage.value - 1) * itemsPerPage
+  return filteredLiterature.value.slice(start, start + itemsPerPage)
+})
+const firstVisibleItem = computed(() =>
+  filteredLiterature.value.length === 0 ? 0 : (currentPage.value - 1) * itemsPerPage + 1,
+)
+const lastVisibleItem = computed(() =>
+  Math.min(currentPage.value * itemsPerPage, filteredLiterature.value.length),
+)
 
 // Waarden uit een gedeelde link die niet (meer) bestaan, zouden anders een lege lijst geven.
 function clearUnknownFilters() {
@@ -103,6 +132,7 @@ function clearUnknownFilters() {
 
   if (selectedGenre.value && !known(availableGenres.value, selectedGenre.value)) selectedGenre.value = ''
   if (selectedLevel.value && !known(availableLevels.value, selectedLevel.value)) selectedLevel.value = ''
+  if (selectedLength.value && !known(readingLengths.map(({ id }) => id), selectedLength.value)) selectedLength.value = ''
   if (selectedType.value && !known(availableTypes.value, selectedType.value)) selectedType.value = ''
 }
 
@@ -169,7 +199,11 @@ async function addToReadingList(item: Literature) {
       },
     )
 
-    if (result.status === 201) {
+    if (result.status === 401) {
+      authStore.clearAccessToken()
+      errorMessage.value = 'Je sessie is verlopen. Log opnieuw in.'
+      readingListStatus.value[item._id] = 'error'
+    } else if (result.status === 201) {
       readingListStatus.value[item._id] = 'added'
     } else if (result.status === 409) {
       readingListStatus.value[item._id] = 'already-added'
@@ -201,7 +235,7 @@ onMounted(loadLiterature)
       </div>
 
       <div class="collection-filters">
-        <div class="filter-field">
+        <div class="filter-field filter-search">
           <label class="filter-label" for="literature-search">Zoek in de collectie</label>
           <input id="literature-search" v-model="search" class="search-input" type="search"
             placeholder="Titel, auteur of beschrijving" />
@@ -221,6 +255,15 @@ onMounted(loadLiterature)
             <option value="">Alle niveaus</option>
             <option v-for="level in availableLevels" :key="level" :value="level">
               {{ level }}
+            </option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label class="filter-label" for="length-filter">Lengte</label>
+          <select id="length-filter" v-model="selectedLength" class="search-input">
+            <option value="">Alle lengtes</option>
+            <option v-for="length in readingLengths" :key="length.id" :value="length.id">
+              {{ length.label }}
             </option>
           </select>
         </div>
@@ -252,7 +295,7 @@ onMounted(loadLiterature)
       </p>
 
       <div v-else class="literature-list" aria-label="Literatuurlijst">
-        <LiteratureItem v-for="item in filteredLiterature" :key="item._id" :literature="item"
+        <LiteratureItem v-for="item in paginatedLiterature" :key="item._id" :literature="item"
           @select="showLiteratureDetails">
           <template #controls>
             <AddToReadingListButton v-if="authStore.role === 'STUDENT'" :status="readingListStatus[item._id]"
@@ -260,6 +303,19 @@ onMounted(loadLiterature)
           </template>
         </LiteratureItem>
       </div>
+
+      <nav v-if="!isLoading && !errorMessage && filteredLiterature.length > 0" class="pagination"
+        aria-label="Paginering literatuur">
+        <button type="button" :disabled="currentPage === 1" @click="currentPage--">
+          Vorige
+        </button>
+        <p aria-live="polite">
+          {{ firstVisibleItem }}–{{ lastVisibleItem }} van {{ filteredLiterature.length }}
+        </p>
+        <button type="button" :disabled="currentPage >= pageCount" @click="currentPage++">
+          Volgende
+        </button>
+      </nav>
 
       <LiteratureDetailsDialog v-if="selectedLiterature" :literature="selectedLiterature"
         @close="closeLiteratureDetails">
@@ -297,6 +353,44 @@ onMounted(loadLiterature)
 
 .error-state button:focus-visible {
   outline: 3px solid var(--mint);
+  outline-offset: 3px;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.pagination p {
+  min-width: 110px;
+  margin: 0;
+  color: #68736b;
+  font-size: 14px;
+  text-align: center;
+}
+
+.pagination button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--forest);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--forest);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  border-color: #d4d9cf;
+  color: #89928b;
+  cursor: not-allowed;
+}
+
+.pagination button:focus-visible {
+  outline: 3px solid var(--forest);
   outline-offset: 3px;
 }
 
@@ -338,10 +432,14 @@ onMounted(loadLiterature)
 
 .collection-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(120px, 0.8fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: end;
   gap: 16px;
   margin-top: 28px;
+}
+
+.filter-search {
+  grid-column: 1 / -1;
 }
 
 .filter-field {

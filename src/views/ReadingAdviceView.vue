@@ -118,7 +118,11 @@ async function addToReadingList(item: Literature) {
   try {
     const result = await addLiteratureToReadingList(studentId, { literatureId: item._id }, authHeaders())
 
-    if (result.status === 201) {
+    if (result.status === 401) {
+      authStore.clearAccessToken()
+      errorMessage.value = 'Je sessie is verlopen. Log opnieuw in.'
+      readingListStatus.value[item._id] = 'error'
+    } else if (result.status === 201) {
       readingListStatus.value[item._id] = 'added'
     } else if (result.status === 409) {
       readingListStatus.value[item._id] = 'already-added'

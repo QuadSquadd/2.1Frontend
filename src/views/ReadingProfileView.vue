@@ -6,6 +6,7 @@ import {
 } from '@/api/generated/bookie'
 import { useAuthStore } from '@/stores/auth'
 import { useReadingProfileDraftStore, type ReadingProfileForm } from '@/stores/readingProfileDraft'
+import { readingLengths } from '@/constants/readingLengths'
 import AppNavbar from '@/components/AppNavbar.vue'
 
 type Option = { id: string; label: string }
@@ -28,12 +29,6 @@ const themes = [
   'reizen', 'relaties', 'rouw', 'samenleving', 'schuld', 'spanning', 'sport', 'stalking', 'thriller',
   'veerkracht', 'verbondenheid', 'verlies', 'vriendschap', 'welzijn', 'zelfreflectie', 'ziekte',
   'zingeving', 'zorg',
-]
-
-const lengths: Option[] = [
-  { id: 'short', label: 'Kort' },
-  { id: 'medium', label: 'Middellang' },
-  { id: 'long', label: 'Lang' },
 ]
 
 const questions: Question[] = [
@@ -90,13 +85,17 @@ const introText = computed(() =>
     : 'Vertel ons wat je graag leest, dan vinden we boeken die bij je passen.',
 )
 
-const isValid = computed(
-  () =>
-    form.value.readingLevel !== '' &&
-    form.value.desiredLength !== '' &&
-    form.value.readingGoal.trim() !== '' &&
-    questions.every((question) => form.value.answers[question.id]),
-)
+const missingRequiredFields = computed(() => {
+  const missing: string[] = []
+  if (!form.value.readingLevel) missing.push('leesniveau')
+  if (!form.value.desiredLength) missing.push('gewenste leeslengte')
+  if (!form.value.readingGoal.trim()) missing.push('leesdoel')
+  for (const question of questions) {
+    if (!form.value.answers[question.id]) missing.push(question.title)
+  }
+  return missing
+})
+const isValid = computed(() => missingRequiredFields.value.length === 0)
 
 function toggle(list: string[], value: string) {
   const index = list.indexOf(value)
@@ -178,7 +177,7 @@ async function saveProfile() {
     }
   } catch (error: unknown) {
     console.error('Saving reading profile failed:', error)
-    errorMessage.value = 'Je leesprofiel kon niet worden opgeslagen.'
+    errorMessage.value = 'Er is een onverwachte fout opgetreden.'
   } finally {
     isSaving.value = false
   }
@@ -241,7 +240,7 @@ onMounted(loadProfile)
         <fieldset class="form-section">
           <legend>Gewenste lengte</legend>
           <div class="choice-row">
-            <label v-for="length in lengths" :key="length.id" class="choice"
+            <label v-for="length in readingLengths" :key="length.id" class="choice"
               :class="{ 'is-selected': form.desiredLength === length.id }">
               <input v-model="form.desiredLength" type="radio" name="desiredLength" :value="length.id" />
               {{ length.label }}
@@ -268,6 +267,9 @@ onMounted(loadProfile)
 
         <p v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
         <p v-if="successMessage" class="form-success" role="status">{{ successMessage }}</p>
+        <p v-if="missingRequiredFields.length" class="form-hint" role="status">
+          Vul nog in: {{ missingRequiredFields.join(', ') }}.
+        </p>
 
         <button class="save-button" type="submit" :disabled="!isValid || isSaving">
           {{ isSaving ? 'Opslaan...' : hasProfile ? 'Wijzigingen opslaan' : 'Leesprofiel opslaan' }}

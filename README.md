@@ -41,12 +41,6 @@ npm run dev
 npm run build
 ```
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-npm run test:unit
-```
-
 ### Run End-to-End Tests with [Playwright](https://playwright.dev)
 
 ```sh
@@ -60,11 +54,25 @@ npm run build
 npm run test:e2e
 # Runs the tests only on Chromium
 npm run test:e2e -- --project=chromium
+# Runs all front-end tests (E2E tests on Chromium by default)
+npm run test:all
 # Runs the tests of a specific file
 npm run test:e2e -- tests/example.spec.ts
 # Runs the tests in debug mode
 npm run test:e2e -- --debug
 ```
+
+The database-backed TC-06 and TC-07 tests use the backend test databases. Start
+the backend from its repository in a separate terminal before running the
+frontend E2E suite:
+
+```sh
+npm run start:test
+```
+
+This seeds the dedicated test accounts and fixtures, then starts the API against
+the test databases. Do not point `E2E_POST_DATABASE_URL` or
+`E2E_MONGO_DATABASE_URL` at development or production databases.
 
 ### Lint with [ESLint](https://eslint.org/)
 

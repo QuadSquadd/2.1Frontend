@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import {
+  assignTeacherToStudent,
   getAllTeachers,
-  getAssignTeacherToStudentUrl,
   getMyTeacher,
-  type ApiErrorResponseDto,
   type Teacher,
 } from '@/api/generated/bookie'
 import { useAuthStore } from '@/stores/auth'
@@ -30,11 +29,6 @@ function authHeaders() {
   return { headers: { Authorization: `Bearer ${authStore.accessToken}` } }
 }
 
-function handleUnauthorized() {
-  authStore.clearAccessToken()
-  errorMessage.value = 'Je sessie is verlopen. Log opnieuw in.'
-}
-
 async function loadData() {
   errorMessage.value = ''
   isLoading.value = true
@@ -52,7 +46,8 @@ async function loadData() {
     ])
 
     if (teachersResult.status === 401 || myTeacherResult.status === 401) {
-      handleUnauthorized()
+      authStore.clearAccessToken()
+      errorMessage.value = 'Je sessie is verlopen. Log opnieuw in.'
       return
     }
 
@@ -84,22 +79,21 @@ async function linkTeacher(teacher: Teacher) {
   linkingId.value = teacher.id
 
   try {
-    // De backend antwoordt met platte tekst, dus de gegenereerde client (JSON.parse) wordt hier omzeild.
-    const res = await fetch(getAssignTeacherToStudentUrl(teacher.id), { ...authHeaders(), method: 'POST' })
+    const res = await assignTeacherToStudent(teacher.id, authHeaders())
 
-    if (res.ok) {
+    if (res.status === 201) {
       currentTeacher.value = teacher
       successMessage.value = `${teacher.name} is nu je docent.`
       return
     }
 
     if (res.status === 401) {
-      handleUnauthorized()
+      authStore.clearAccessToken()
+      errorMessage.value = 'Je sessie is verlopen. Log opnieuw in.'
       return
     }
 
-    const body = (await res.json().catch(() => null)) as ApiErrorResponseDto | null
-    errorMessage.value = body?.message || 'De docent kon niet worden gekoppeld.'
+    errorMessage.value = res.data.message || 'De docent kon niet worden gekoppeld.'
   } catch (error: unknown) {
     console.error('Linking teacher failed:', error)
     errorMessage.value = 'De docent kon niet worden gekoppeld.'
