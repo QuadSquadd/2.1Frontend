@@ -29,10 +29,117 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: TestPostLu1
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d TestPostLu1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      mongodb:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_POST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/TestPostLu1?schema=public
+      E2E_MONGO_DATABASE_URL: mongodb://localhost:27017/TestMongoLu1?authSource=admin
+    steps:
+      - name: Check out frontend
+        uses: actions/checkout@v4
+
+      - name: Check out backend
+        uses: actions/checkout@v4
+        with:
+          repository: merijn1222/2.1Backend
+          ref: main
+          path: backend
+          token: ${{ secrets.CROSS_REPO_READ_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: backend
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Generate Prisma Client and apply migrations
+        run: |
+          npx prisma generate --config ./prisma7.config.ts
+          npx prisma migrate deploy --config ./prisma7.config.ts
+        working-directory: backend
+        env:
+          POST_DATABASE_URL: ${{ env.E2E_POST_DATABASE_URL }}
+
+      - name: Start backend and run end-to-end tests
+        run: |
+          npm run start:test > "$RUNNER_TEMP/backend-e2e.log" 2>&1 &
+          backend_pid=$!
+          trap 'kill "$backend_pid" 2>/dev/null || true' EXIT
+
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/api > /dev/null; then
+              echo "Backend is ready."
+              cat "$RUNNER_TEMP/backend-e2e.log"
+              npm run test:e2e
+              exit $?
+            fi
+
+            if ! kill -0 "$backend_pid" 2>/dev/null; then
+              break
+            fi
+
+            sleep 2
+          done
+
+          cat "$RUNNER_TEMP/backend-e2e.log"
+          echo "Backend did not become ready within 120 seconds."
+          exit 1
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            blob-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
   merge-to-main:
     name: Merge dev into main
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
-    needs: build
+    needs: [build, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: write
