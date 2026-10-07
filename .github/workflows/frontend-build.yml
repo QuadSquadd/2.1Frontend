@@ -100,6 +100,9 @@ jobs:
         env:
           POST_DATABASE_URL: ${{ env.E2E_POST_DATABASE_URL }}
 
+      - name: Generate per-run JWT secret
+        run: echo "JWT_SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
       - name: Start backend and run end-to-end tests
         run: |
           (cd backend && npm run start:test) > "$RUNNER_TEMP/backend-e2e.log" 2>&1 &
