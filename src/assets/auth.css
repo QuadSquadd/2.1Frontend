@@ -106,7 +106,7 @@
 .login-page .form-eyebrow,
 .register-page .form-eyebrow {
   margin-bottom: 14px;
-  color: #64816b;
+  color: #42554a;
 }
 
 .login-form-wrap h2,
@@ -119,7 +119,7 @@
 
 .form-intro {
   margin-top: 10px;
-  color: #68736b;
+  color: #42554a;
   font-size: 14px;
 }
 
@@ -211,7 +211,7 @@
 .register-prompt,
 .login-prompt {
   margin-top: 22px;
-  color: #68736b;
+  color: #42554a;
   font-size: 13px;
 }
 

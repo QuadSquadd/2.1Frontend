@@ -207,7 +207,7 @@ onBeforeUnmount(() => clearTimeout(refreshTimer))
 
 .advice-eyebrow {
   margin-bottom: 12px;
-  color: #64816b;
+  color: #42554a;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.8px;

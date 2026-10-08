@@ -57,16 +57,16 @@ async function logout() {
 
 <template>
   <header class="app-navbar">
-    <div class="navbar-inner">
+    <nav class="navbar-inner" aria-label="Hoofdnavigatie">
       <RouterLink class="navbar-brand" to="/" aria-label="Bookie startpagina">
         Bookie<span>.</span>
       </RouterLink>
 
-      <nav class="navbar-tabs" aria-label="Hoofdnavigatie">
+      <div class="navbar-tabs">
         <RouterLink v-for="tab in tabs" :key="tab.to" class="navbar-tab" :to="tab.to" active-class="is-active">
           {{ tab.label }}
         </RouterLink>
-      </nav>
+      </div>
 
       <div ref="menuRoot" class="user-menu">
         <button class="user-button" type="button" aria-label="Gebruikersmenu" aria-haspopup="menu"
@@ -88,7 +88,7 @@ async function logout() {
           </button>
         </div>
       </div>
-    </div>
+    </nav>
   </header>
 </template>
 

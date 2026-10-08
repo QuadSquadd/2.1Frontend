@@ -94,15 +94,11 @@ function selectLiterature() {
   flex-wrap: wrap;
   gap: 8px 18px;
   margin-bottom: 8px;
-  color: #64816b;
+  color: #42554a;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
-}
-
-.literature-level {
-  color: #777f75;
 }
 
 h2 {
@@ -115,7 +111,7 @@ h2 {
 
 .literature-author {
   margin-top: 5px;
-  color: #68736b;
+  color: #42554a;
   font-size: 14px;
 }
 

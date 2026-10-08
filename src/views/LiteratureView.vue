@@ -367,7 +367,7 @@ onMounted(loadLiterature)
 .pagination p {
   min-width: 110px;
   margin: 0;
-  color: #68736b;
+  color: #42554a;
   font-size: 14px;
   text-align: center;
 }
@@ -411,7 +411,7 @@ onMounted(loadLiterature)
 
 .collection-eyebrow {
   margin-bottom: 12px;
-  color: #64816b;
+  color: #42554a;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.8px;
@@ -426,7 +426,7 @@ onMounted(loadLiterature)
 
 .result-count {
   padding-bottom: 6px;
-  color: #68736b;
+  color: #42554a;
   font-size: 14px;
 }
 
