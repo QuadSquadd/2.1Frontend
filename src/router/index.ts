@@ -80,6 +80,10 @@ const router = createRouter({
       beforeEnter: requireRole('literature', 'TEACHER'),
       component: () => import('../views/TeacherAddLiteratureView.vue'),
     },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: { name: 'literature' },
+    },
   ],
 })
 
