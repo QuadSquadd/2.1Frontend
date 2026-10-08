@@ -34,10 +34,13 @@ await rm(blobRoot, { recursive: true, force: true })
 await mkdir(blobRoot, { recursive: true })
 
 // Run the regular browser matrix first, then the database-backed tests serially.
-const parallelExit = await runPlaywright(
-  ['test', '--grep-invert', '@serial-db', '--reporter=blob'],
-  parallelDir,
-)
+const serialDbOnly = process.argv.includes('--serial-db-only')
+const parallelExit = serialDbOnly
+  ? 0
+  : await runPlaywright(
+      ['test', '--grep-invert', '@serial-db', '--reporter=blob'],
+      parallelDir,
+    )
 const serialExit = await runPlaywright(
   ['test', '--grep', '@serial-db', '--workers=1', '--reporter=blob'],
   serialDir,
