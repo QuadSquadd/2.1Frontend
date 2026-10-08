@@ -16,6 +16,12 @@ function toggleRead(event: Event) {
   emit('change', { read: (event.target as HTMLInputElement).checked })
 }
 
+function toggleReadOnEnter(event: KeyboardEvent) {
+  if (event.currentTarget instanceof HTMLInputElement) {
+    event.currentTarget.click()
+  }
+}
+
 function setRating(value: number) {
   emit('change', { read: true, rating: value })
 }
@@ -25,7 +31,7 @@ function setRating(value: number) {
   <div class="rating-control" @click.stop>
     <template v-if="!readonly">
       <label class="read-toggle" :class="{ 'is-read': read }">
-        <input type="checkbox" :checked="read" :disabled="busy" @change="toggleRead" />
+        <input type="checkbox" :checked="read" :disabled="busy" @change="toggleRead" @keydown.enter.prevent="toggleReadOnEnter" />
         Gelezen
       </label>
 
