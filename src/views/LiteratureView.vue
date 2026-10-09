@@ -55,17 +55,17 @@ watch([search, selectedGenre, selectedLevel, selectedLength, selectedType], () =
 })
 
 function uniqueSortedOptions(values: string[]): string[] {
-  const genresByName = new Map<string, string>()
+  const optionsNormalizedValue = new Map<string, string>()
 
   for (const value of values) {
     const displayValue = value.trim()
     const normalizedValue = displayValue.toLocaleLowerCase()
-    if (displayValue && !genresByName.has(normalizedValue)) {
-      genresByName.set(normalizedValue, displayValue)
+    if (displayValue && !optionsNormalizedValue.has(normalizedValue)) {
+      optionsNormalizedValue.set(normalizedValue, displayValue)
     }
   }
 
-  return [...genresByName.values()].sort((first, second) =>
+  return [...optionsNormalizedValue.values()].sort((first, second) =>
     first.localeCompare(second, 'nl', { sensitivity: 'base' }),
   )
 }

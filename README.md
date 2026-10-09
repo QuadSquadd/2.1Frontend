@@ -1,81 +1,124 @@
-# front-end
+# Bookie - frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Dit is de frontend van Bookie, een Vue 3-applicatie gebouwd met TypeScript en
+Vite. De frontend haalt gegevens op uit de bijbehorende backend. Om de website
+volledig te gebruiken, moet die backend ook draaien.
 
-## Recommended IDE Setup
+## Benodigdheden
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- Node.js `22.18` of hoger binnen de ondersteunde versies: `^22.18.0` of
+  `>=24.12.0`
+- npm (wordt met Node.js meegeleverd)
+- De bijbehorende Bookie-backend; voor de gewone website draait deze op
+  `http://localhost:3000`
 
-## Recommended Browser Setup
+## Lokaal installeren en starten
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+Clone de frontendrepository vanaf GitHub en voer de commando's uit in de
+projectmap:
 
 ```sh
 npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+Vite start de website standaard op <http://localhost:5173>. Laat voor
+functionaliteit die gegevens uit de API gebruikt ook de backend draaien. De
+frontend verwacht de API op `http://localhost:3000`.
+
+De frontend heeft op dit moment geen eigen `.env`-bestand of frontendsecrets
+nodig. De API-basis-URL staat in de gegenereerde API-client. Databasegegevens en
+andere backendsecrets horen uitsluitend in de configuratie van de backend en
+mogen niet in frontendcode of een publieke `.env`-waarde worden gezet. Raadpleeg
+de README van de backend voor de bijbehorende configuratie.
+
+## Mappenstructuur
+
+| Pad               | Inhoud                                                                 |
+| ----------------- | ---------------------------------------------------------------------- |
+| `src/api/`        | API-code, waaronder de automatisch gegenereerde client in `generated/` |
+| `src/assets/`     | Stylesheets en afbeeldingen die door de applicatie worden gebruikt     |
+| `src/components/` | Herbruikbare Vue-componenten                                           |
+| `src/constants/`  | Gedeelde constanten                                                    |
+| `src/router/`     | Paginaroutes en routebeveiliging op basis van gebruikersrol            |
+| `src/stores/`     | Gedeelde clientstatus met Pinia, zoals authenticatie                   |
+| `src/views/`      | Pagina's van de applicatie                                             |
+| `test/`           | Playwright end-to-endtests                                             |
+| `scripts/`        | Hulpscripts, waaronder de runner voor de end-to-endtests               |
+
+De applicatie wordt gestart vanuit `src/main.ts`. `src/App.vue` is de
+applicatiewortel en `src/router/index.ts` koppelt URL's aan pagina's in
+`src/views/`.
+
+## Een eenvoudige wijziging doen
+
+1. Zoek de pagina die je wilt aanpassen in `src/views/`. Voor een herbruikbaar
+   onderdeel kijk je in `src/components/`.
+2. Pas de Vue-component en eventueel de bijbehorende stylesheet aan.
+3. Start de ontwikkelserver met `npm run dev` en controleer de wijziging in de
+   browser op <http://localhost:5173>. Start de backend als de gewijzigde
+   functionaliteit API-gegevens nodig heeft.
+4. Controleer de wijziging met `npm run type-check` en `npm run lint`.
+
+Voorbeeld: om de literatuurpagina aan te passen begin je bij
+`src/views/LiteratureView.vue`. Een gedeeld literatuurkaartje staat in
+`src/components/LiteratureItem.vue`.
+
+## API-client bijwerken
+
+De API-client in `src/api/generated/` wordt gegenereerd op basis van de
+OpenAPI-specificatie van de backend op `http://localhost:3000/api-json`. Start
+de backend en voer daarna dit commando uit wanneer de API-specificatie is
+gewijzigd:
 
 ```sh
-npm run build
+npm run api:generate
 ```
 
-### Run End-to-End Tests with [Playwright](https://playwright.dev)
+Wijzig gegenereerde bestanden niet handmatig; pas de bron of configuratie aan
+en genereer de client opnieuw.
+
+## Controleren en bouwen
 
 ```sh
-# Install browsers for the first run
+# TypeScript- en Vue-typecontrole
+npm run type-check
+
+# Lintcontroles zonder bestanden automatisch aan te passen
+npm run lint
+
+# Productiebuild (inclusief typecontrole)
+npm run build
+
+```
+
+## End-to-endtests
+
+De Playwright-tests starten de frontendserver zelf. Installeer eenmalig de
+Playwright-browsers als dat nodig is:
+
+```sh
 npx playwright install
-
-# When testing on CI, must build the project first
-npm run build
-
-# Runs the end-to-end tests
-npm run test:e2e
-# Runs the tests only on Chromium
-npm run test:e2e -- --project=chromium
-# Runs all front-end tests (E2E tests on Chromium by default)
-npm run test:all
-# Runs the tests of a specific file
-npm run test:e2e -- tests/example.spec.ts
-# Runs the tests in debug mode
-npm run test:e2e -- --debug
 ```
 
-The database-backed TC-06 and TC-07 tests use the backend test databases. Start
-the backend from its repository in a separate terminal before running the
-frontend E2E suite:
+Start voor de volledige end-to-endtests eerst de backend in **testmodus** in
+een aparte terminal, vanuit de map van de backend:
 
 ```sh
 npm run start:test
 ```
 
-This seeds the dedicated test accounts and fixtures, then starts the API against
-the test databases. Do not point `E2E_POST_DATABASE_URL` or
-`E2E_MONGO_DATABASE_URL` at development or production databases.
+De backend moet in testmodus draaien omdat enkele tests gebruikmaken van
+testdatabases en testgegevens. Gebruik hiervoor nooit een ontwikkel- of
+productiedatabase. Meer uitleg over de backendtestmodus en de benodigde
+backendconfiguratie staat in de README van het backendproject.
 
-### Lint with [ESLint](https://eslint.org/)
+Voer daarna vanuit de frontendmap uit:
 
 ```sh
-npm run lint
+npm run test:e2e
 ```
+
+De runner voert eerst de reguliere browser-tests uit en daarna de database-
+afhankelijke tests serieel. Het Playwright HTML-rapport wordt na afloop
+gegenereerd.
