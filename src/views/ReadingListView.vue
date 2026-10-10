@@ -170,7 +170,6 @@ onMounted(loadReadingList)
       </p>
 
       <div v-else-if="readingList" class="reading-list-items" aria-label="Mijn leeslijst">
-        <p v-if="ratingError" class="state-message" role="alert">{{ ratingError }}</p>
         <LiteratureItem v-for="item in readingList.items" :key="item.literatureId._id" :literature="item.literatureId"
           @select="showLiteratureDetails">
           <template #controls>
@@ -178,6 +177,7 @@ onMounted(loadReadingList)
               @change="updateRating(item.literatureId._id, $event)" />
             <RemoveFromReadingListButton :status="removalStatus[item.literatureId._id]"
               @activate="removeFromReadingList(item.literatureId)" />
+            <p v-if="ratingError" class="state-message rating-error" role="alert">{{ ratingError }}</p>
           </template>
         </LiteratureItem>
       </div>
@@ -246,6 +246,11 @@ onMounted(loadReadingList)
   margin-top: 30px;
   color: #68736b;
   font-size: 14px;
+}
+
+.rating-error {
+  align-self: center;
+  margin-top: 0;
 }
 
 .error-state a {
