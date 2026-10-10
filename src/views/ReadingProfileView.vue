@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   getReadingProfile,
   upsertReadingProfile,
@@ -67,6 +68,7 @@ const questions: Question[] = [
 
 const authStore = useAuthStore()
 const draftStore = useReadingProfileDraftStore()
+const router = useRouter()
 const form = ref<ReadingProfileForm>(emptyForm())
 const isFormReady = ref(false)
 const hasProfile = ref(false)
@@ -87,12 +89,15 @@ const introText = computed(() =>
 
 const missingRequiredFields = computed(() => {
   const missing: string[] = []
-  if (!form.value.readingLevel) missing.push('leesniveau')
-  if (!form.value.desiredLength) missing.push('gewenste leeslengte')
-  if (!form.value.readingGoal.trim()) missing.push('leesdoel')
+  if (!form.value.readingLevel) missing.push('Leesniveau')
+  if (form.value.genres.length === 0) missing.push('Minstens één genre')
+  if (form.value.themes.length === 0) missing.push('Minstens één thema')
+  if (!form.value.desiredLength) missing.push('Gewenste leeslengte')
+  if (!form.value.readingGoal.trim()) missing.push('Leesdoel')
   for (const question of questions) {
     if (!form.value.answers[question.id]) missing.push(question.title)
   }
+
   return missing
 })
 const isValid = computed(() => missingRequiredFields.value.length === 0)
@@ -148,6 +153,7 @@ watch(
   form,
   (value) => {
     if (isFormReady.value) draftStore.setDraft(value)
+    successMessage.value = ''
   },
   { deep: true, flush: 'sync' },
 )
@@ -181,6 +187,11 @@ async function saveProfile() {
   } finally {
     isSaving.value = false
   }
+}
+
+function discardChanges() {
+  draftStore.clearDraft()
+  void router.push({ name: 'literature' })
 }
 
 onMounted(loadProfile)
@@ -267,13 +278,21 @@ onMounted(loadProfile)
 
         <p v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</p>
         <p v-if="successMessage" class="form-success" role="status">{{ successMessage }}</p>
-        <p v-if="missingRequiredFields.length" class="form-hint" role="status">
-          Vul nog in: {{ missingRequiredFields.join(', ') }}.
-        </p>
+        <div v-if="missingRequiredFields.length" class="form-hint" role="status">
+          <p>Vul nog in:</p>
+          <ul>
+            <li v-for="field in missingRequiredFields" :key="field">{{ field }}</li>
+          </ul>
+        </div>
 
-        <button class="save-button" type="submit" :disabled="!isValid || isSaving">
-          {{ isSaving ? 'Opslaan...' : hasProfile ? 'Wijzigingen opslaan' : 'Leesprofiel opslaan' }}
-        </button>
+        <div class="profile-actions">
+          <button class="save-button" type="submit" :disabled="!isValid || isSaving">
+            {{ isSaving ? 'Opslaan...' : hasProfile ? 'Wijzigingen opslaan' : 'Leesprofiel opslaan' }}
+          </button>
+          <button class="discard-button" type="button" @click="discardChanges">
+            Wijzigingen annuleren
+          </button>
+        </div>
       </form>
     </section>
   </main>
@@ -409,18 +428,28 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
-.save-button {
-  justify-self: start;
-  min-height: 46px;
+.profile-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
   margin-top: 18px;
-  padding: 0 24px;
+}
+
+.profile-actions button {
+  box-sizing: border-box;
+  width: 220px;
+  height: 46px;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.save-button {
   border: 0;
   border-radius: 3px;
   background: var(--forest);
   color: var(--paper);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
 }
 
 .save-button:disabled {
@@ -428,7 +457,19 @@ textarea:focus-visible {
   cursor: not-allowed;
 }
 
+.discard-button {
+  border: 1px solid #c9cfc2;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+}
+
 .save-button:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 3px;
+}
+
+.discard-button:focus-visible {
   outline: 3px solid var(--mint);
   outline-offset: 3px;
 }
@@ -442,6 +483,11 @@ textarea:focus-visible {
   color: #2f6b4a;
   font-size: 14px;
   font-weight: 650;
+}
+
+.form-hint ul {
+  margin: 4px 0 0;
+  padding-left: 22px;
 }
 
 .state-message,
@@ -467,6 +513,12 @@ textarea:focus-visible {
 
   .profile-heading h1 {
     font-size: 40px;
+  }
+
+  .profile-actions button {
+    width: calc(50% - 8px);
+    padding: 0 6px;
+    font-size: 13px;
   }
 }
 </style>

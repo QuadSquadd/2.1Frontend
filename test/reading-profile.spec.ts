@@ -44,6 +44,7 @@ test('bewaart onopgeslagen leesprofielgegevens na navigeren', async ({ page }) =
 
   await page.getByRole('radio', { name: '2F', exact: true }).check()
   await page.getByRole('checkbox', { name: 'Fantasy', exact: true }).check()
+  await page.getByRole('checkbox', { name: 'detective', exact: true }).check()
   await page.getByRole('radio', { name: 'Kort', exact: true }).check()
   await page.getByLabel('Mijn leesdoel').fill('Een boek per maand uitlezen')
   await page.getByRole('radio', { name: 'Spanning', exact: true }).check()
@@ -61,11 +62,57 @@ test('bewaart onopgeslagen leesprofielgegevens na navigeren', async ({ page }) =
 
   await expect(page.getByRole('radio', { name: '2F', exact: true })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: 'Fantasy', exact: true })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'detective', exact: true })).toBeChecked()
   await expect(page.getByRole('radio', { name: 'Kort', exact: true })).toBeChecked()
   await expect(page.getByLabel('Mijn leesdoel')).toHaveValue('Een boek per maand uitlezen')
   await expect(page.getByRole('radio', { name: 'Spanning', exact: true })).toBeChecked()
   await expect(page.getByRole('radio', { name: 'Fictie', exact: true })).toBeChecked()
   await expect(page.getByRole('radio', { name: 'Alleen tekst', exact: true })).toBeChecked()
+})
+
+test('annuleert wijzigingen, wist het concept en keert terug naar de catalogus', async ({
+  page,
+}) => {
+  await page.addInitScript((accessToken) => {
+    sessionStorage.setItem('access_token', accessToken)
+    sessionStorage.removeItem('reading_profile_draft')
+  }, mockStudent.accessToken)
+
+  await page.route('http://localhost:3000/**', async (route) => {
+    const { pathname } = new URL(route.request().url())
+
+    if (pathname.startsWith('/profiel/')) {
+      await route.fulfill({
+        status: 404,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Reading profile not found' }),
+      })
+      return
+    }
+
+    if (pathname === '/boek') {
+      await route.fulfill({ status: 200, json: [] })
+      return
+    }
+
+    if (pathname.startsWith('/readinglist/')) {
+      await route.fulfill({ status: 200, json: { items: [] } })
+      return
+    }
+
+    await route.fulfill({ status: 404, json: { message: 'Unexpected test request' } })
+  })
+
+  await page.goto('/reading-profile')
+  await expect(page.getByRole('heading', { name: 'Mijn leesprofiel' })).toBeVisible()
+  await page.getByRole('radio', { name: '2F', exact: true }).check()
+  await expect(page.evaluate(() => sessionStorage.getItem('reading_profile_draft'))).resolves.toContain(
+    '"readingLevel":"2F"',
+  )
+
+  await page.getByRole('button', { name: 'Wijzigingen annuleren' }).click()
+  await expect(page).toHaveURL(/\/literature$/)
+  await expect(page.evaluate(() => sessionStorage.getItem('reading_profile_draft'))).resolves.toBeNull()
 })
 
 test('slaat een geldig leesprofiel op en toont een bevestiging', async ({
@@ -274,8 +321,22 @@ test('laadt en bewaart wijzigingen in een leesprofiel en verwerpt niet-opgeslage
   await loginAndOpenProfile()
   await expectVisibleProfile(initialProfile)
 
+  const updateButton = page.getByRole('button', { name: 'Wijzigingen opslaan' })
+  await page.getByRole('checkbox', { name: 'Fantasy', exact: true }).uncheck()
+  await expect(updateButton).toBeDisabled()
+  await expect(page.locator('.form-hint')).toContainText('Minstens één genre')
+
+  await page.getByRole('checkbox', { name: 'detective', exact: true }).uncheck()
+  await expect(updateButton).toBeDisabled()
+  await expect(page.locator('.form-hint')).toContainText('Minstens één genre')
+  await expect(page.locator('.form-hint')).toContainText('Minstens één thema')
+
+  await page.getByRole('checkbox', { name: 'Fantasy', exact: true }).check()
+  await page.getByRole('checkbox', { name: 'detective', exact: true }).check()
+  await expect(updateButton).toBeEnabled()
+
   await page.getByRole('radio', { name: '3F', exact: true }).check()
-  await page.getByRole('button', { name: 'Wijzigingen opslaan' }).click()
+  await updateButton.click()
   await expect(page.getByRole('status')).toHaveText('Je leesprofiel is opgeslagen.')
 
   await logout()
