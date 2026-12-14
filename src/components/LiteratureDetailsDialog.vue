@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
           <dl class="detail-grid">
             <div v-if="literature.length !== undefined" class="detail-section">
               <dt>Lengte</dt>
-              <dd>{{ literature.length }}</dd>
+              <dd>{{ literature.length  > 1 ? literature.length + " pagina's" : literature.length + " pagina" }}</dd>
             </div>
             <div v-if="literature.genre?.length" class="detail-section">
               <dt>Genres</dt>
