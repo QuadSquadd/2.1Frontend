@@ -74,6 +74,7 @@ jobs:
     env:
       E2E_POST_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/TestPostLu1?schema=public
       E2E_MONGO_DATABASE_URL: mongodb://mongodb:27017/TestMongoLu1?authSource=admin
+      DB_TLS_DISABLED: 'true'
     steps:
       - name: Check out frontend
         uses: actions/checkout@v4

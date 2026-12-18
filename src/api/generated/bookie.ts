@@ -5,6 +5,8 @@
  * Backend API documentation
  * OpenAPI spec version: 1.0
  */
+import { apiBaseUrl } from '../baseUrl'
+
 export interface Literature {
   /** MongoDB ObjectId */
   _id: string;
@@ -196,7 +198,7 @@ export const getGetLiteratureUrl = () => {
 
 
 
-  return `http://localhost:3000/boek`
+  return `${apiBaseUrl}/boek`
 }
 
 export const getLiterature = async ( options?: RequestInit): Promise<getLiteratureResponse> => {
@@ -248,7 +250,7 @@ export const getRegisterStudentUrl = () => {
 
 
 
-  return `http://localhost:3000/auth/register`
+  return `${apiBaseUrl}/auth/register`
 }
 
 export const registerStudent = async (userDto: UserDto, options?: RequestInit): Promise<registerStudentResponse> => {
@@ -314,7 +316,7 @@ export const getLoginUserUrl = () => {
 
 
 
-  return `http://localhost:3000/auth/login`
+  return `${apiBaseUrl}/auth/login`
 }
 
 export const loginUser = async (loginDto: LoginDto, options?: RequestInit): Promise<loginUserResponse> => {
@@ -395,7 +397,7 @@ export const getGetReadingProfileUrl = (studentId: string,) => {
 
 
 
-  return `http://localhost:3000/profiel/${studentId}`
+  return `${apiBaseUrl}/profiel/${studentId}`
 }
 
 export const getReadingProfile = async (studentId: string, options?: RequestInit): Promise<getReadingProfileResponse> => {
@@ -457,7 +459,7 @@ export const getUpsertReadingProfileUrl = () => {
 
 
 
-  return `http://localhost:3000/profiel`
+  return `${apiBaseUrl}/profiel`
 }
 
 export const upsertReadingProfile = async (upsertReadingProfileDto: UpsertReadingProfileDto, options?: RequestInit): Promise<upsertReadingProfileResponse> => {
@@ -528,7 +530,7 @@ export const getGetMyStudentsUrl = () => {
 
 
 
-  return `http://localhost:3000/student/my-students`
+  return `${apiBaseUrl}/student/my-students`
 }
 
 export const getMyStudents = async ( options?: RequestInit): Promise<getMyStudentsResponse> => {
@@ -585,7 +587,7 @@ export const getGetAllStudentsUrl = () => {
 
 
 
-  return `http://localhost:3000/student/all`
+  return `${apiBaseUrl}/student/all`
 }
 
 export const getAllStudents = async ( options?: RequestInit): Promise<getAllStudentsResponse> => {
@@ -652,7 +654,7 @@ export const getAssignTeacherToStudentUrl = (teacherId: string,) => {
 
 
 
-  return `http://localhost:3000/student/setteacher/${teacherId}`
+  return `${apiBaseUrl}/student/setteacher/${teacherId}`
 }
 
 export const assignTeacherToStudent = async (teacherId: string, options?: RequestInit): Promise<assignTeacherToStudentResponse> => {
@@ -704,7 +706,7 @@ export const getGetAllTeachersUrl = () => {
 
 
 
-  return `http://localhost:3000/teacher/all`
+  return `${apiBaseUrl}/teacher/all`
 }
 
 export const getAllTeachers = async ( options?: RequestInit): Promise<getAllTeachersResponse> => {
@@ -766,7 +768,7 @@ export const getCreateTeacherUrl = () => {
 
 
 
-  return `http://localhost:3000/teacher`
+  return `${apiBaseUrl}/teacher`
 }
 
 export const createTeacher = async (createTeacherDto: CreateTeacherDto, options?: RequestInit): Promise<createTeacherResponse> => {
@@ -842,7 +844,7 @@ export const getGetMyTeacherUrl = () => {
 
 
 
-  return `http://localhost:3000/teacher/my-teacher`
+  return `${apiBaseUrl}/teacher/my-teacher`
 }
 
 export const getMyTeacher = async ( options?: RequestInit): Promise<getMyTeacherResponse> => {
@@ -909,7 +911,7 @@ export const getGetReadingListUrl = (studentId: string,) => {
 
 
 
-  return `http://localhost:3000/readinglist/${studentId}`
+  return `${apiBaseUrl}/readinglist/${studentId}`
 }
 
 export const getReadingList = async (studentId: string, options?: RequestInit): Promise<getReadingListResponse> => {
@@ -981,7 +983,7 @@ export const getAddLiteratureToReadingListUrl = (studentId: string,) => {
 
 
 
-  return `http://localhost:3000/readinglist/${studentId}/items`
+  return `${apiBaseUrl}/readinglist/${studentId}/items`
 }
 
 export const addLiteratureToReadingList = async (studentId: string,
@@ -1063,7 +1065,7 @@ export const getRemoveLiteratureFromReadingListUrl = (studentId: string,) => {
 
 
 
-  return `http://localhost:3000/readinglist/${studentId}/items`
+  return `${apiBaseUrl}/readinglist/${studentId}/items`
 }
 
 export const removeLiteratureFromReadingList = async (studentId: string,
@@ -1145,7 +1147,7 @@ export const getAddRatingToLiteratureUrl = () => {
 
 
 
-  return `http://localhost:3000/readinglist`
+  return `${apiBaseUrl}/readinglist`
 }
 
 export const addRatingToLiterature = async (addRatingDto: AddRatingDto, options?: RequestInit): Promise<addRatingToLiteratureResponse> => {
