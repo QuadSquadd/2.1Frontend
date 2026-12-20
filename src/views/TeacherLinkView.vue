@@ -130,11 +130,13 @@ onMounted(loadData)
         <p v-if="teachers.length === 0" class="state-message">Er zijn nog geen docenten beschikbaar.</p>
 
         <ul v-else class="teacher-list" aria-label="Docenten">
-          <li v-for="teacher in teachers" :key="teacher.id" class="teacher-row"
+          <li
+v-for="teacher in teachers" :key="teacher.id" class="teacher-row"
             :class="{ 'is-current': teacher.id === currentTeacher?.id }">
             <span class="teacher-name">{{ teacher.name }}</span>
             <span v-if="teacher.id === currentTeacher?.id" class="current-badge">Huidige docent</span>
-            <button v-else class="link-button" type="button" :disabled="linkingId !== null"
+            <button
+v-else class="link-button" type="button" :disabled="linkingId !== null"
               @click="linkTeacher(teacher)">
               {{ linkingId === teacher.id ? 'Koppelen...' : currentTeacher ? 'Wisselen' : 'Kiezen' }}
             </button>

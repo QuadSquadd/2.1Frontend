@@ -17,7 +17,8 @@ function selectLiterature() {
 
 <template>
   <article class="literature-item">
-    <div class="literature-item-main" role="button" tabindex="0" aria-haspopup="dialog" @click="selectLiterature"
+    <div
+class="literature-item-main" role="button" tabindex="0" aria-haspopup="dialog" @click="selectLiterature"
       @keydown.enter.prevent="selectLiterature" @keydown.space.prevent="selectLiterature">
       <span class="literature-icon" aria-hidden="true">
         <BookOpen :size="24" :stroke-width="1.7" />

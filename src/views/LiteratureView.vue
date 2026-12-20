@@ -237,7 +237,8 @@ onMounted(loadLiterature)
       <div class="collection-filters">
         <div class="filter-field filter-search">
           <label class="filter-label" for="literature-search">Zoek in de collectie</label>
-          <input id="literature-search" v-model="search" class="search-input" type="search"
+          <input
+id="literature-search" v-model="search" class="search-input" type="search"
             placeholder="Titel, auteur of beschrijving" />
         </div>
         <div class="filter-field">
@@ -295,16 +296,19 @@ onMounted(loadLiterature)
       </p>
 
       <div v-else class="literature-list" aria-label="Literatuurlijst">
-        <LiteratureItem v-for="item in paginatedLiterature" :key="item._id" :literature="item"
+        <LiteratureItem
+v-for="item in paginatedLiterature" :key="item._id" :literature="item"
           @select="showLiteratureDetails">
           <template #controls>
-            <AddToReadingListButton v-if="authStore.role === 'STUDENT'" :status="readingListStatus[item._id]"
+            <AddToReadingListButton
+v-if="authStore.role === 'STUDENT'" :status="readingListStatus[item._id]"
               @activate="addToReadingList(item)" />
           </template>
         </LiteratureItem>
       </div>
 
-      <nav v-if="!isLoading && !errorMessage && filteredLiterature.length > 0" class="pagination"
+      <nav
+v-if="!isLoading && !errorMessage && filteredLiterature.length > 0" class="pagination"
         aria-label="Paginering literatuur">
         <button type="button" :disabled="currentPage === 1" @click="currentPage--">
           Vorige
@@ -317,10 +321,12 @@ onMounted(loadLiterature)
         </button>
       </nav>
 
-      <LiteratureDetailsDialog v-if="selectedLiterature" :literature="selectedLiterature"
+      <LiteratureDetailsDialog
+v-if="selectedLiterature" :literature="selectedLiterature"
         @close="closeLiteratureDetails">
         <template #actions="{ literature: selectedItem }">
-          <AddToReadingListButton v-if="authStore.role === 'STUDENT'" :status="readingListStatus[selectedItem._id]"
+          <AddToReadingListButton
+v-if="authStore.role === 'STUDENT'" :status="readingListStatus[selectedItem._id]"
             @activate="addToReadingList(selectedItem)" />
         </template>
       </LiteratureDetailsDialog>

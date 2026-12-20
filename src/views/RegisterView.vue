@@ -59,15 +59,18 @@ async function submitRegistration() {
 
         <form class="register-form" @submit.prevent="submitRegistration">
           <label for="username">Gebruikersnaam</label>
-          <input id="username" v-model="username" name="username" type="text" autocomplete="username"
+          <input
+id="username" v-model="username" name="username" type="text" autocomplete="username"
             placeholder="Kies een gebruikersnaam" required />
 
           <label for="password">Wachtwoord</label>
-          <input id="password" v-model="password" name="password" type="password" autocomplete="new-password"
+          <input
+id="password" v-model="password" name="password" type="password" autocomplete="new-password"
             placeholder="Kies een wachtwoord" required />
 
           <label for="name">Naam</label>
-          <input id="name" v-model="name" name="name" type="text" autocomplete="name" placeholder="Je volledige naam"
+          <input
+id="name" v-model="name" name="name" type="text" autocomplete="name" placeholder="Je volledige naam"
             required />
 
           <button type="submit">Registreren <span aria-hidden="true">→</span></button>
