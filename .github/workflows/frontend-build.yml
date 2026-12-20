@@ -35,6 +35,14 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      - name: Upload built frontend
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -161,9 +169,11 @@ jobs:
           retention-days: 14
 
   frontend-dast:
-    name: Frontend DAST
+    name: Frontend DAST and E2E
     needs: [build, lint, sast, sca, secret-scan]
     runs-on: ubuntu-latest
+    outputs:
+      dast_status: ${{ steps.integration.outputs.dast_status }}
     services:
       postgres:
         image: postgres:17-alpine
@@ -222,8 +232,14 @@ jobs:
         run: npm ci
         working-directory: backend
 
-      - name: Build frontend
-        run: npm run build
+      - name: Download built frontend
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-dist
+          path: dist/
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
 
       - name: Generate Prisma Client and apply migrations
         run: |
@@ -236,49 +252,83 @@ jobs:
       - name: Generate per-run JWT secret
         run: echo "JWT_SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
 
-      - name: Start backend and frontend for DAST
+      - name: Run E2E tests and DAST
+        id: integration
         run: |
           set -eu
+          mkdir -p "$RUNNER_TEMP/zap-reports"
+          chmod 777 "$RUNNER_TEMP/zap-reports"
+
           (cd backend && npm run start:test) > "$RUNNER_TEMP/backend-e2e.log" 2>&1 &
           backend_pid=$!
-          trap 'kill "$backend_pid" 2>/dev/null || true' EXIT
+          frontend_pid=
+          trap 'if [ -n "$frontend_pid" ]; then kill "$frontend_pid" 2>/dev/null || true; fi; kill "$backend_pid" 2>/dev/null || true' EXIT
 
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:3000/api > /dev/null; then
               echo "Backend is ready."
-              npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/frontend-dast.log" 2>&1 &
-              frontend_pid=$!
-              trap 'kill "$frontend_pid" 2>/dev/null || true; kill "$backend_pid" 2>/dev/null || true' EXIT
-
-              for preview_attempt in $(seq 1 30); do
-                if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
-                  mkdir -p "$RUNNER_TEMP/zap-reports"
-                  chmod 777 "$RUNNER_TEMP/zap-reports"
-                  docker run --rm --network host \
-                    -v "$RUNNER_TEMP/zap-reports:/zap/wrk/:rw" \
-                    ghcr.io/zaproxy/zaproxy:stable \
-                    zap-full-scan.py -t http://127.0.0.1:4173 \
-                    -r zap-frontend.html -J zap-frontend.json -I -j -m 5
-                  exit 0
-                fi
-                sleep 2
-              done
-
-              cat "$RUNNER_TEMP/frontend-dast.log"
-              echo "Frontend preview did not become ready within 60 seconds."
-              exit 1
+              break
             fi
 
             if ! kill -0 "$backend_pid" 2>/dev/null; then
-              break
+              cat "$RUNNER_TEMP/backend-e2e.log"
+              echo "Backend exited before becoming ready."
+              exit 1
             fi
 
             sleep 2
           done
 
-          cat "$RUNNER_TEMP/backend-e2e.log"
-          echo "Backend did not become ready within 120 seconds."
-          exit 1
+          if ! curl --fail --silent http://127.0.0.1:3000/api > /dev/null; then
+            cat "$RUNNER_TEMP/backend-e2e.log"
+            echo "Backend did not become ready within 120 seconds."
+            exit 1
+          fi
+
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/frontend-preview.log" 2>&1 &
+          frontend_pid=$!
+
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              break
+            fi
+
+            if ! kill -0 "$frontend_pid" 2>/dev/null; then
+              cat "$RUNNER_TEMP/frontend-preview.log"
+              echo "Frontend preview exited before becoming ready."
+              exit 1
+            fi
+
+            sleep 2
+          done
+
+          if ! curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+            cat "$RUNNER_TEMP/frontend-preview.log"
+            echo "Frontend preview did not become ready within 60 seconds."
+            exit 1
+          fi
+
+          set +e
+          npm run test:e2e
+          e2e_status=$?
+
+          docker run --rm --network host \
+            -v "$RUNNER_TEMP/zap-reports:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-full-scan.py -t http://127.0.0.1:4173 \
+            -r zap-frontend.html -J zap-frontend.json -I -j -m 5
+          dast_status=$?
+          set -e
+
+          if [ "$dast_status" -eq 0 ]; then
+            echo "dast_status=success" >> "$GITHUB_OUTPUT"
+          else
+            echo "dast_status=failure" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ "$e2e_status" -ne 0 ] || [ "$dast_status" -ne 0 ]; then
+            exit 1
+          fi
 
       - name: Upload frontend DAST report
         if: always()
@@ -290,110 +340,6 @@ jobs:
             ${{ runner.temp }}/zap-reports/zap-frontend.json
           if-no-files-found: ignore
           retention-days: 14
-
-  e2e:
-    name: End-to-end tests
-    needs: [frontend-dast]
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: TestPostLu1
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d TestPostLu1"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-      mongodb:
-        image: mongo:8.0
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      E2E_POST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/TestPostLu1?schema=public
-      E2E_MONGO_DATABASE_URL: mongodb://127.0.0.1:27017/TestMongoLu1?authSource=admin
-      DB_TLS_DISABLED: 'true'
-    steps:
-      - name: Check out frontend
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Check out backend
-        uses: actions/checkout@v7
-        with:
-          repository: QuadSquadd/2.1Backend
-          ref: ${{ github.base_ref }}
-          path: backend
-          token: ${{ secrets.CROSS_REPO_READ_TOKEN }}
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            backend/package-lock.json
-
-      - name: Install frontend dependencies
-        run: npm ci
-
-      - name: Install backend dependencies
-        run: npm ci
-        working-directory: backend
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
-
-      - name: Build frontend
-        run: npm run build
-
-      - name: Generate Prisma Client and apply migrations
-        run: |
-          npx prisma generate --config ./prisma7.config.ts
-          npx prisma migrate deploy --config ./prisma7.config.ts
-        working-directory: backend
-        env:
-          POST_DATABASE_URL: ${{ env.E2E_POST_DATABASE_URL }}
-
-      - name: Generate per-run JWT secret
-        run: echo "JWT_SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-
-      - name: Start backend and run end-to-end tests
-        run: |
-          set -eu
-          (cd backend && npm run start:test) > "$RUNNER_TEMP/backend-e2e.log" 2>&1 &
-          backend_pid=$!
-          trap 'kill "$backend_pid" 2>/dev/null || true' EXIT
-
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3000/api > /dev/null; then
-              echo "Backend is ready."
-              npm run test:e2e
-              exit 0
-            fi
-
-            if ! kill -0 "$backend_pid" 2>/dev/null; then
-              break
-            fi
-
-            sleep 2
-          done
-
-          cat "$RUNNER_TEMP/backend-e2e.log"
-          echo "Backend did not become ready within 120 seconds."
-          exit 1
 
       - name: Upload Playwright report
         if: always()
@@ -429,7 +375,7 @@ jobs:
           SAST_STATUS: ${{ needs.sast.result }}
           SCA_STATUS: ${{ needs.sca.result }}
           SECRET_SCAN_STATUS: ${{ needs.secret-scan.result }}
-          DAST_STATUS: ${{ needs.frontend-dast.result }}
+          DAST_STATUS: ${{ needs.frontend-dast.outputs.dast_status || needs.frontend-dast.result }}
         run: |
           python3 .github/scripts/build-security-report.py \
             --artifacts artifacts \
