@@ -190,6 +190,7 @@ jobs:
     env:
       E2E_POST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/TestPostLu1?schema=public
       E2E_MONGO_DATABASE_URL: mongodb://127.0.0.1:27017/TestMongoLu1?authSource=admin
+      DB_TLS_DISABLED: 'true'
     steps:
       - name: Check out frontend
         uses: actions/checkout@v7
@@ -320,6 +321,7 @@ jobs:
     env:
       E2E_POST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/TestPostLu1?schema=public
       E2E_MONGO_DATABASE_URL: mongodb://127.0.0.1:27017/TestMongoLu1?authSource=admin
+      DB_TLS_DISABLED: 'true'
     steps:
       - name: Check out frontend
         uses: actions/checkout@v7
