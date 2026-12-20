@@ -170,12 +170,15 @@ onMounted(loadReadingList)
       </p>
 
       <div v-else-if="readingList" class="reading-list-items" aria-label="Mijn leeslijst">
-        <LiteratureItem v-for="item in readingList.items" :key="item.literatureId._id" :literature="item.literatureId"
+        <LiteratureItem
+v-for="item in readingList.items" :key="item.literatureId._id" :literature="item.literatureId"
           @select="showLiteratureDetails">
           <template #controls>
-            <ReadingListRating :read="item.read" :rating="item.rating" :busy="savingRatings[item.literatureId._id]"
+            <ReadingListRating
+:read="item.read" :rating="item.rating" :busy="savingRatings[item.literatureId._id]"
               @change="updateRating(item.literatureId._id, $event)" />
-            <RemoveFromReadingListButton :status="removalStatus[item.literatureId._id]"
+            <RemoveFromReadingListButton
+:status="removalStatus[item.literatureId._id]"
               @activate="removeFromReadingList(item.literatureId)" />
             <p v-if="ratingError" class="state-message rating-error" role="alert">{{ ratingError }}</p>
           </template>
@@ -184,7 +187,8 @@ onMounted(loadReadingList)
     </section>
     <LiteratureDetailsDialog v-if="selectedLiterature" :literature="selectedLiterature" @close="closeLiteratureDetails">
       <template #actions="{ literature: selectedItem }">
-        <RemoveFromReadingListButton :status="removalStatus[selectedItem._id]"
+        <RemoveFromReadingListButton
+:status="removalStatus[selectedItem._id]"
           @activate="removeFromReadingList(selectedItem)" />
       </template>
     </LiteratureDetailsDialog>

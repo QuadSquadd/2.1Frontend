@@ -36,7 +36,8 @@ function setRating(value: number) {
       </label>
 
       <div v-if="read" class="stars" role="radiogroup" aria-label="Beoordeling">
-        <button v-for="value in 5" :key="value" class="star-button" type="button" role="radio"
+        <button
+v-for="value in 5" :key="value" class="star-button" type="button" role="radio"
           :aria-checked="props.rating === value" :aria-label="`${value} ${value === 1 ? 'ster' : 'sterren'}`"
           :disabled="busy" @click="setRating(value)">
           <Star :size="22" :stroke-width="1.7" :fill="value <= (props.rating ?? 0) ? 'currentColor' : 'none'" />
@@ -47,7 +48,8 @@ function setRating(value: number) {
     <template v-else>
       <span class="read-status" :class="{ 'is-read': read }">{{ read ? 'Gelezen' : 'Nog niet gelezen' }}</span>
       <div v-if="read && rating" class="stars" role="img" :aria-label="`Beoordeling: ${rating} van 5 sterren`">
-        <Star v-for="value in 5" :key="value" :size="20" :stroke-width="1.7"
+        <Star
+v-for="value in 5" :key="value" :size="20" :stroke-width="1.7"
           :fill="value <= rating ? 'currentColor' : 'none'" class="star-static" />
       </div>
     </template>

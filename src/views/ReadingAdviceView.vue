@@ -146,7 +146,8 @@ onBeforeUnmount(() => clearTimeout(refreshTimer))
       <p class="advice-eyebrow">STUDENT</p>
       <div class="advice-heading">
         <h1 id="advice-title">Mijn leesadvies</h1>
-        <button v-if="hasProfile && !isLoading && !errorMessage" class="refresh-button" type="button"
+        <button
+v-if="hasProfile && !isLoading && !errorMessage" class="refresh-button" type="button"
           :disabled="isRefreshing" @click="newAdvice">
           Nieuw advies
         </button>
@@ -176,10 +177,12 @@ onBeforeUnmount(() => clearTimeout(refreshTimer))
         </LiteratureItem>
       </div>
 
-      <LiteratureDetailsDialog v-if="selectedLiterature" :literature="selectedLiterature"
+      <LiteratureDetailsDialog
+v-if="selectedLiterature" :literature="selectedLiterature"
         @close="selectedLiterature = null">
         <template #actions="{ literature: selectedItem }">
-          <AddToReadingListButton :status="readingListStatus[selectedItem._id]"
+          <AddToReadingListButton
+:status="readingListStatus[selectedItem._id]"
             @activate="addToReadingList(selectedItem)" />
         </template>
       </LiteratureDetailsDialog>

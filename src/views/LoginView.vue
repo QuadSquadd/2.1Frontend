@@ -55,11 +55,13 @@ async function submitLogin() {
 
         <form class="login-form" @submit.prevent="submitLogin">
           <label for="username">Gebruikersnaam</label>
-          <input id="username" v-model="username" name="username" type="text" autocomplete="username"
+          <input
+id="username" v-model="username" name="username" type="text" autocomplete="username"
             placeholder="Je gebruikersnaam" required />
 
           <label for="password">Wachtwoord</label>
-          <input id="password" v-model="password" name="password" type="password" autocomplete="current-password"
+          <input
+id="password" v-model="password" name="password" type="password" autocomplete="current-password"
             placeholder="Je wachtwoord" required />
 
           <button type="submit">Inloggen <span aria-hidden="true">→</span></button>
