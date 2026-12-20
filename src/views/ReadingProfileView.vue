@@ -218,7 +218,8 @@ onMounted(loadProfile)
         <fieldset class="form-section">
           <legend>Leesniveau</legend>
           <div class="choice-row">
-            <label v-for="level in levels" :key="level.id" class="choice"
+            <label
+v-for="level in levels" :key="level.id" class="choice"
               :class="{ 'is-selected': form.readingLevel === level.id }">
               <input v-model="form.readingLevel" type="radio" name="readingLevel" :value="level.id" />
               {{ level.label }}
@@ -229,7 +230,8 @@ onMounted(loadProfile)
         <fieldset class="form-section">
           <legend>Genres <small>(meerdere mogelijk)</small></legend>
           <div class="choice-row">
-            <label v-for="genre in genres" :key="genre" class="choice"
+            <label
+v-for="genre in genres" :key="genre" class="choice"
               :class="{ 'is-selected': form.genres.includes(genre) }">
               <input type="checkbox" :checked="form.genres.includes(genre)" @change="toggle(form.genres, genre)" />
               {{ genre }}
@@ -240,7 +242,8 @@ onMounted(loadProfile)
         <fieldset class="form-section">
           <legend>Thema's <small>(meerdere mogelijk)</small></legend>
           <div class="choice-row">
-            <label v-for="theme in themes" :key="theme" class="choice capitalize"
+            <label
+v-for="theme in themes" :key="theme" class="choice capitalize"
               :class="{ 'is-selected': form.themes.includes(theme) }">
               <input type="checkbox" :checked="form.themes.includes(theme)" @change="toggle(form.themes, theme)" />
               {{ theme }}
@@ -251,7 +254,8 @@ onMounted(loadProfile)
         <fieldset class="form-section">
           <legend>Gewenste lengte</legend>
           <div class="choice-row">
-            <label v-for="length in readingLengths" :key="length.id" class="choice"
+            <label
+v-for="length in readingLengths" :key="length.id" class="choice"
               :class="{ 'is-selected': form.desiredLength === length.id }">
               <input v-model="form.desiredLength" type="radio" name="desiredLength" :value="length.id" />
               {{ length.label }}
@@ -261,14 +265,16 @@ onMounted(loadProfile)
 
         <div class="form-section">
           <label class="section-label" for="readingGoal">Mijn leesdoel</label>
-          <textarea id="readingGoal" v-model="form.readingGoal" rows="3" maxlength="300"
+          <textarea
+id="readingGoal" v-model="form.readingGoal" rows="3" maxlength="300"
             placeholder="Bijvoorbeeld: elke maand een boek uitlezen"></textarea>
         </div>
 
         <fieldset v-for="question in questions" :key="question.id" class="form-section">
           <legend>{{ question.title }}</legend>
           <div class="choice-row">
-            <label v-for="option in question.options" :key="option.id" class="choice"
+            <label
+v-for="option in question.options" :key="option.id" class="choice"
               :class="{ 'is-selected': form.answers[question.id] === option.id }">
               <input v-model="form.answers[question.id]" type="radio" :name="question.id" :value="option.id" />
               {{ option.label }}

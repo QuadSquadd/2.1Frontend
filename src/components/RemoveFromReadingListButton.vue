@@ -21,7 +21,8 @@ const label = computed(() => {
 </script>
 
 <template>
-  <button class="remove-button" :class="{
+  <button
+class="remove-button" :class="{
     'is-removed': status === 'removed',
     'is-error': status === 'error',
   }" type="button" :disabled="isDisabled" @click.stop="emit('activate')">

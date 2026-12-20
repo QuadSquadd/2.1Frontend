@@ -69,9 +69,11 @@ async function logout() {
       </div>
 
       <div ref="menuRoot" class="user-menu">
-        <button class="user-button" type="button" aria-label="Gebruikersmenu" aria-haspopup="menu"
+        <button
+class="user-button" type="button" aria-label="Gebruikersmenu" aria-haspopup="menu"
           :aria-expanded="isMenuOpen" @click="isMenuOpen = !isMenuOpen">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"
+          <svg
+viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="8" r="4" />
             <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
@@ -79,7 +81,8 @@ async function logout() {
         </button>
 
         <div v-if="isMenuOpen" class="user-dropdown" role="menu">
-          <RouterLink v-for="link in userLinks" :key="link.to" class="dropdown-item" role="menuitem" :to="link.to"
+          <RouterLink
+v-for="link in userLinks" :key="link.to" class="dropdown-item" role="menuitem" :to="link.to"
             :class="{ 'is-active': route.path === link.to }" @click="isMenuOpen = false">
             {{ link.label }}
           </RouterLink>

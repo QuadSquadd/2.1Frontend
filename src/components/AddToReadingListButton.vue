@@ -23,7 +23,8 @@ const label = computed(() => {
 </script>
 
 <template>
-  <button class="add-button" :class="{
+  <button
+class="add-button" :class="{
     'is-added': status === 'added',
     'is-already-added': status === 'already-added',
     'is-error': status === 'error',
