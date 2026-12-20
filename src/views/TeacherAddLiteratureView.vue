@@ -153,7 +153,8 @@ onMounted(load)
       <div v-if="!errorMessage" class="add-filters">
         <div class="filter-field">
           <label class="filter-label" for="add-search">Zoek in de collectie</label>
-          <input id="add-search" v-model="search" class="filter-input" type="search"
+          <input
+id="add-search" v-model="search" class="filter-input" type="search"
             placeholder="Titel, auteur of beschrijving" />
         </div>
         <div class="filter-field">
@@ -185,7 +186,8 @@ onMounted(load)
       </p>
 
       <div v-else class="add-list" aria-label="Literatuurlijst">
-        <LiteratureItem v-for="item in filteredLiterature" :key="item._id" :literature="item"
+        <LiteratureItem
+v-for="item in filteredLiterature" :key="item._id" :literature="item"
           @select="selectedLiterature = $event">
           <template #controls>
             <AddToReadingListButton :status="readingListStatus[item._id]" @activate="addToReadingList(item)" />
@@ -193,10 +195,12 @@ onMounted(load)
         </LiteratureItem>
       </div>
 
-      <LiteratureDetailsDialog v-if="selectedLiterature" :literature="selectedLiterature"
+      <LiteratureDetailsDialog
+v-if="selectedLiterature" :literature="selectedLiterature"
         @close="selectedLiterature = null">
         <template #actions="{ literature: selectedItem }">
-          <AddToReadingListButton :status="readingListStatus[selectedItem._id]"
+          <AddToReadingListButton
+:status="readingListStatus[selectedItem._id]"
             @activate="addToReadingList(selectedItem)" />
         </template>
       </LiteratureDetailsDialog>

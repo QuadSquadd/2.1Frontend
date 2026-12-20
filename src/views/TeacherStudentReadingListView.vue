@@ -85,7 +85,8 @@ onMounted(load)
           <p v-if="!isLoading && !errorMessage && readingList" class="result-count" aria-live="polite">
             {{ readingList.items.length }} {{ readingList.items.length === 1 ? 'item' : 'items' }}
           </p>
-          <RouterLink v-if="!errorMessage" class="add-button"
+          <RouterLink
+v-if="!errorMessage" class="add-button"
             :to="{ name: 'student-add-literature', params: { studentId } }">
             Boeken toevoegen
           </RouterLink>
@@ -105,7 +106,8 @@ onMounted(load)
       </p>
 
       <div v-else-if="readingList" class="student-list-items" aria-label="Leeslijst van student">
-        <LiteratureItem v-for="item in readingList.items" :key="item.literatureId._id" :literature="item.literatureId"
+        <LiteratureItem
+v-for="item in readingList.items" :key="item.literatureId._id" :literature="item.literatureId"
           @select="selectedLiterature = $event">
           <template #controls>
             <ReadingListRating :read="item.read" :rating="item.rating" readonly />
@@ -113,7 +115,8 @@ onMounted(load)
         </LiteratureItem>
       </div>
 
-      <LiteratureDetailsDialog v-if="selectedLiterature" :literature="selectedLiterature"
+      <LiteratureDetailsDialog
+v-if="selectedLiterature" :literature="selectedLiterature"
         @close="selectedLiterature = null" />
     </section>
   </main>

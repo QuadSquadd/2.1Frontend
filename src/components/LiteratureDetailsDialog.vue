@@ -49,9 +49,11 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <div class="dialog-backdrop" @click.self="emit('close')">
-      <section class="literature-dialog" role="dialog" aria-modal="true" aria-labelledby="literature-dialog-title"
+      <section
+class="literature-dialog" role="dialog" aria-modal="true" aria-labelledby="literature-dialog-title"
         tabindex="-1" @keydown.esc.stop.prevent="emit('close')">
-        <button ref="closeButton" class="dialog-close" type="button" aria-label="Sluiten" title="Sluiten"
+        <button
+ref="closeButton" class="dialog-close" type="button" aria-label="Sluiten" title="Sluiten"
           @click="emit('close')">
           <X :size="20" />
         </button>
