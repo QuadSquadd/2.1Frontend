@@ -98,7 +98,7 @@ export default defineConfig({
   /* Folder for test artifacts such as screenshots, videos, traces, etc. */
   // outputDir: 'test-results/',
 
-  /* Run your local dev server before starting the tests */
+  /* Reuse CI's preview server for both Playwright and DAST. */
   webServer: {
     /**
      * Use the dev server by default for faster feedback loop.
@@ -107,6 +107,6 @@ export default defineConfig({
      */
     command: process.env.CI ? 'npm run preview' : 'npm run dev',
     port: process.env.CI ? 4173 : 5173,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: true,
   },
 })
