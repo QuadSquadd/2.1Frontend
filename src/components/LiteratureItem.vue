@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Literature } from '@/api/generated/bookie'
+import type { LiteratureResponseDto as Literature } from '@/api/generated/bookie'
 import { BookOpen } from '@lucide/vue'
 
 const props = defineProps<{

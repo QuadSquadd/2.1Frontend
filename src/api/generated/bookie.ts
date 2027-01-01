@@ -5,11 +5,11 @@
  * Backend API documentation
  * OpenAPI spec version: 1.0
  */
-import { apiBaseUrl } from '../baseUrl'
-
-export interface Literature {
-  /** MongoDB ObjectId */
+export interface LiteratureResponseDto {
+  /** Literature ID */
   _id: string;
+  /** Code used by the recommender */
+  cataloguscode?: string;
   title: string;
   author: string;
   type: string;
@@ -31,11 +31,22 @@ export interface ApiErrorResponseDto {
 }
 
 export interface UserDto {
-  /** Username for the new account. */
+  /**
+     * Username for the new account.
+     * @minLength 3
+     * @maxLength 50
+     */
   username: string;
-  /** Password for the new account. */
+  /**
+     * Password for the new account.
+     * @minLength 8
+     * @maxLength 72
+     */
   password: string;
-  /** Display name for the new account. */
+  /**
+     * Display name for the new account.
+     * @maxLength 100
+     */
   name: string;
 }
 
@@ -47,33 +58,39 @@ export interface AuthResponse {
 }
 
 export interface LoginDto {
-  /** Username for the account. */
+  /**
+     * Username for the account.
+     * @maxLength 50
+     */
   username: string;
-  /** Password for the account. */
+  /**
+     * Password for the account.
+     * @maxLength 72
+     */
   password: string;
 }
 
-export type ReadingProfileDesiredLength = typeof ReadingProfileDesiredLength[keyof typeof ReadingProfileDesiredLength];
+export type ReadingProfileResponseDtoDesiredLength = typeof ReadingProfileResponseDtoDesiredLength[keyof typeof ReadingProfileResponseDtoDesiredLength];
 
 
-export const ReadingProfileDesiredLength = {
+export const ReadingProfileResponseDtoDesiredLength = {
   short: 'short',
   medium: 'medium',
   long: 'long',
 } as const;
 
-export type ReadingProfileAnswers = {[key: string]: string};
+export type ReadingProfileResponseDtoAnswers = {[key: string]: string};
 
-export interface ReadingProfile {
-  /** MongoDB ObjectId */
+export interface ReadingProfileResponseDto {
+  /** Reading profile ID */
   _id: string;
   studentId: string;
   readingLevel: string;
   genres: string[];
   themes: string[];
-  desiredLength: ReadingProfileDesiredLength;
+  desiredLength: ReadingProfileResponseDtoDesiredLength;
   readingGoal: string;
-  answers: ReadingProfileAnswers;
+  answers: ReadingProfileResponseDtoAnswers;
 }
 
 /**
@@ -94,7 +111,10 @@ export const UpsertReadingProfileDtoDesiredLength = {
 export type UpsertReadingProfileDtoAnswers = {[key: string]: string};
 
 export interface UpsertReadingProfileDto {
-  /** The student's reading level. */
+  /**
+     * The student's reading level.
+     * @maxLength 50
+     */
   readingLevel: string;
   /** Preferred literature genres. */
   genres: string[];
@@ -102,7 +122,10 @@ export interface UpsertReadingProfileDto {
   themes: string[];
   /** Preferred length of literature. */
   desiredLength: UpsertReadingProfileDtoDesiredLength;
-  /** The student's reading goal. */
+  /**
+     * The student's reading goal.
+     * @maxLength 200
+     */
   readingGoal: string;
   /** Answers keyed by question ID. */
   answers: UpsertReadingProfileDtoAnswers;
@@ -123,26 +146,36 @@ export interface Teacher {
 }
 
 export interface CreateTeacherDto {
-  /** Username for the teacher account. */
+  /**
+     * Username for the teacher account.
+     * @minLength 3
+     * @maxLength 50
+     */
   username: string;
-  /** Initial password for the teacher account. */
+  /**
+     * Initial password for the teacher account.
+     * @minLength 8
+     * @maxLength 72
+     */
   password: string;
-  /** Display name for the teacher. */
+  /**
+     * Display name for the teacher.
+     * @maxLength 100
+     */
   name: string;
 }
 
-export interface ReadingListItem {
-  /** Populated literature item */
-  literatureId: Literature;
+export interface ReadingListItemResponseDto {
+  literatureId: LiteratureResponseDto;
   read: boolean;
   rating?: number;
 }
 
-export interface ReadingList {
-  /** MongoDB ObjectId */
+export interface ReadingListResponseDto {
+  /** Reading list ID */
   _id: string;
   studentId: string;
-  items: ReadingListItem[];
+  items: ReadingListItemResponseDto[];
 }
 
 export interface ChangeLiteratureDto {
@@ -169,8 +202,18 @@ export interface AddRatingDto {
   read: boolean;
 }
 
+export interface AdviceItemDto {
+  literature: LiteratureResponseDto;
+  /** Why this literature is recommended */
+  reason: string;
+}
+
+export interface AdviceResponseDto {
+  items: AdviceItemDto[];
+}
+
 export type getLiteratureResponse200 = {
-  data: Literature[]
+  data: LiteratureResponseDto[]
   status: 200
 }
 
@@ -198,7 +241,7 @@ export const getGetLiteratureUrl = () => {
 
 
 
-  return `${apiBaseUrl}/boek`
+  return `http://localhost:3000/boek`
 }
 
 export const getLiterature = async ( options?: RequestInit): Promise<getLiteratureResponse> => {
@@ -250,7 +293,7 @@ export const getRegisterStudentUrl = () => {
 
 
 
-  return `${apiBaseUrl}/auth/register`
+  return `http://localhost:3000/auth/register`
 }
 
 export const registerStudent = async (userDto: UserDto, options?: RequestInit): Promise<registerStudentResponse> => {
@@ -316,7 +359,7 @@ export const getLoginUserUrl = () => {
 
 
 
-  return `${apiBaseUrl}/auth/login`
+  return `http://localhost:3000/auth/login`
 }
 
 export const loginUser = async (loginDto: LoginDto, options?: RequestInit): Promise<loginUserResponse> => {
@@ -354,7 +397,7 @@ const res = await fetch(getLoginUserUrl(),
 
 
 export type getReadingProfileResponse200 = {
-  data: ReadingProfile
+  data: ReadingProfileResponseDto
   status: 200
 }
 
@@ -397,7 +440,7 @@ export const getGetReadingProfileUrl = (studentId: string,) => {
 
 
 
-  return `${apiBaseUrl}/profiel/${studentId}`
+  return `http://localhost:3000/profiel/${studentId}`
 }
 
 export const getReadingProfile = async (studentId: string, options?: RequestInit): Promise<getReadingProfileResponse> => {
@@ -421,7 +464,7 @@ export const getReadingProfile = async (studentId: string, options?: RequestInit
 
 
 export type upsertReadingProfileResponse201 = {
-  data: ReadingProfile
+  data: ReadingProfileResponseDto
   status: 201
 }
 
@@ -459,7 +502,7 @@ export const getUpsertReadingProfileUrl = () => {
 
 
 
-  return `${apiBaseUrl}/profiel`
+  return `http://localhost:3000/profiel`
 }
 
 export const upsertReadingProfile = async (upsertReadingProfileDto: UpsertReadingProfileDto, options?: RequestInit): Promise<upsertReadingProfileResponse> => {
@@ -530,7 +573,7 @@ export const getGetMyStudentsUrl = () => {
 
 
 
-  return `${apiBaseUrl}/student/my-students`
+  return `http://localhost:3000/student/my-students`
 }
 
 export const getMyStudents = async ( options?: RequestInit): Promise<getMyStudentsResponse> => {
@@ -587,7 +630,7 @@ export const getGetAllStudentsUrl = () => {
 
 
 
-  return `${apiBaseUrl}/student/all`
+  return `http://localhost:3000/student/all`
 }
 
 export const getAllStudents = async ( options?: RequestInit): Promise<getAllStudentsResponse> => {
@@ -654,7 +697,7 @@ export const getAssignTeacherToStudentUrl = (teacherId: string,) => {
 
 
 
-  return `${apiBaseUrl}/student/setteacher/${teacherId}`
+  return `http://localhost:3000/student/setteacher/${teacherId}`
 }
 
 export const assignTeacherToStudent = async (teacherId: string, options?: RequestInit): Promise<assignTeacherToStudentResponse> => {
@@ -706,7 +749,7 @@ export const getGetAllTeachersUrl = () => {
 
 
 
-  return `${apiBaseUrl}/teacher/all`
+  return `http://localhost:3000/teacher/all`
 }
 
 export const getAllTeachers = async ( options?: RequestInit): Promise<getAllTeachersResponse> => {
@@ -768,7 +811,7 @@ export const getCreateTeacherUrl = () => {
 
 
 
-  return `${apiBaseUrl}/teacher`
+  return `http://localhost:3000/teacher`
 }
 
 export const createTeacher = async (createTeacherDto: CreateTeacherDto, options?: RequestInit): Promise<createTeacherResponse> => {
@@ -844,7 +887,7 @@ export const getGetMyTeacherUrl = () => {
 
 
 
-  return `${apiBaseUrl}/teacher/my-teacher`
+  return `http://localhost:3000/teacher/my-teacher`
 }
 
 export const getMyTeacher = async ( options?: RequestInit): Promise<getMyTeacherResponse> => {
@@ -868,7 +911,7 @@ export const getMyTeacher = async ( options?: RequestInit): Promise<getMyTeacher
 
 
 export type getReadingListResponse200 = {
-  data: ReadingList
+  data: ReadingListResponseDto
   status: 200
 }
 
@@ -911,7 +954,7 @@ export const getGetReadingListUrl = (studentId: string,) => {
 
 
 
-  return `${apiBaseUrl}/readinglist/${studentId}`
+  return `http://localhost:3000/readinglist/${studentId}`
 }
 
 export const getReadingList = async (studentId: string, options?: RequestInit): Promise<getReadingListResponse> => {
@@ -935,7 +978,7 @@ export const getReadingList = async (studentId: string, options?: RequestInit): 
 
 
 export type addLiteratureToReadingListResponse201 = {
-  data: ReadingList
+  data: ReadingListResponseDto
   status: 201
 }
 
@@ -983,7 +1026,7 @@ export const getAddLiteratureToReadingListUrl = (studentId: string,) => {
 
 
 
-  return `${apiBaseUrl}/readinglist/${studentId}/items`
+  return `http://localhost:3000/readinglist/${studentId}/items`
 }
 
 export const addLiteratureToReadingList = async (studentId: string,
@@ -1022,7 +1065,7 @@ const res = await fetch(getAddLiteratureToReadingListUrl(studentId),
 
 
 export type removeLiteratureFromReadingListResponse200 = {
-  data: ReadingList
+  data: ReadingListResponseDto
   status: 200
 }
 
@@ -1065,7 +1108,7 @@ export const getRemoveLiteratureFromReadingListUrl = (studentId: string,) => {
 
 
 
-  return `${apiBaseUrl}/readinglist/${studentId}/items`
+  return `http://localhost:3000/readinglist/${studentId}/items`
 }
 
 export const removeLiteratureFromReadingList = async (studentId: string,
@@ -1104,7 +1147,7 @@ const res = await fetch(getRemoveLiteratureFromReadingListUrl(studentId),
 
 
 export type addRatingToLiteratureResponse201 = {
-  data: ReadingList
+  data: ReadingListResponseDto
   status: 201
 }
 
@@ -1147,7 +1190,7 @@ export const getAddRatingToLiteratureUrl = () => {
 
 
 
-  return `${apiBaseUrl}/readinglist`
+  return `http://localhost:3000/readinglist`
 }
 
 export const addRatingToLiterature = async (addRatingDto: AddRatingDto, options?: RequestInit): Promise<addRatingToLiteratureResponse> => {
@@ -1180,4 +1223,128 @@ const res = await fetch(getAddRatingToLiteratureUrl(),
 
   const data: addRatingToLiteratureResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as addRatingToLiteratureResponse
+}
+
+
+
+export type getAdviceResponse200 = {
+  data: AdviceResponseDto
+  status: 200
+}
+
+export type getAdviceResponse401 = {
+  data: ApiErrorResponseDto
+  status: 401
+}
+
+export type getAdviceResponse403 = {
+  data: ApiErrorResponseDto
+  status: 403
+}
+
+export type getAdviceResponse404 = {
+  data: ApiErrorResponseDto
+  status: 404
+}
+
+export type getAdviceResponse503 = {
+  data: ApiErrorResponseDto
+  status: 503
+}
+
+export type getAdviceResponseSuccess = (getAdviceResponse200) & {
+  headers: Headers;
+};
+export type getAdviceResponseError = (getAdviceResponse401 | getAdviceResponse403 | getAdviceResponse404 | getAdviceResponse503) & {
+  headers: Headers;
+};
+
+export type getAdviceResponse = (getAdviceResponseSuccess | getAdviceResponseError)
+
+export const getGetAdviceUrl = () => {
+
+
+
+
+  return `http://localhost:3000/advies`
+}
+
+export const getAdvice = async ( options?: RequestInit): Promise<getAdviceResponse> => {
+
+  const res = await fetch(getGetAdviceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAdviceResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getAdviceResponse
+}
+
+
+
+export type getSimilarLiteratureResponse200 = {
+  data: AdviceResponseDto
+  status: 200
+}
+
+export type getSimilarLiteratureResponse401 = {
+  data: ApiErrorResponseDto
+  status: 401
+}
+
+export type getSimilarLiteratureResponse403 = {
+  data: ApiErrorResponseDto
+  status: 403
+}
+
+export type getSimilarLiteratureResponse404 = {
+  data: ApiErrorResponseDto
+  status: 404
+}
+
+export type getSimilarLiteratureResponse503 = {
+  data: ApiErrorResponseDto
+  status: 503
+}
+
+export type getSimilarLiteratureResponseSuccess = (getSimilarLiteratureResponse200) & {
+  headers: Headers;
+};
+export type getSimilarLiteratureResponseError = (getSimilarLiteratureResponse401 | getSimilarLiteratureResponse403 | getSimilarLiteratureResponse404 | getSimilarLiteratureResponse503) & {
+  headers: Headers;
+};
+
+export type getSimilarLiteratureResponse = (getSimilarLiteratureResponseSuccess | getSimilarLiteratureResponseError)
+
+export const getGetSimilarLiteratureUrl = (literatureId: string,) => {
+
+
+
+
+  return `http://localhost:3000/advies/vergelijkbaar/${literatureId}`
+}
+
+export const getSimilarLiterature = async (literatureId: string, options?: RequestInit): Promise<getSimilarLiteratureResponse> => {
+
+  const res = await fetch(getGetSimilarLiteratureUrl(literatureId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getSimilarLiteratureResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getSimilarLiteratureResponse
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getLiterature, getReadingList, type Literature, addLiteratureToReadingList } from '@/api/generated/bookie'
+import { getLiterature, getReadingList, type LiteratureResponseDto as Literature, addLiteratureToReadingList } from '@/api/generated/bookie'
 import { useAuthStore } from '@/stores/auth'
 import { readingLengths } from '@/constants/readingLengths'
 import AppNavbar from '@/components/AppNavbar.vue'

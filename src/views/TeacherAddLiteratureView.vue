@@ -6,7 +6,7 @@ import {
   getLiterature,
   getMyStudents,
   getReadingList,
-  type Literature,
+  type LiteratureResponseDto as Literature,
 } from '@/api/generated/bookie'
 import { useAuthStore } from '@/stores/auth'
 import AppNavbar from '@/components/AppNavbar.vue'
