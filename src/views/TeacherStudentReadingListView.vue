@@ -4,8 +4,8 @@ import { useRoute } from 'vue-router'
 import {
   getMyStudents,
   getReadingList,
-  type Literature,
-  type ReadingList,
+  type LiteratureResponseDto as Literature,
+  type ReadingListResponseDto as ReadingList,
 } from '@/api/generated/bookie'
 import { useAuthStore } from '@/stores/auth'
 import AppNavbar from '@/components/AppNavbar.vue'

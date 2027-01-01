@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeMount, onBeforeUnmount, onMounted, ref } from 'vue'
 import { BookOpen, X } from '@lucide/vue'
-import type { Literature } from '@/api/generated/bookie'
+import type { LiteratureResponseDto as Literature } from '@/api/generated/bookie'
 
 const props = defineProps<{
   literature: Literature

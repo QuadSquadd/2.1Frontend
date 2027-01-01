@@ -35,6 +35,28 @@ test('voegt catalogus- en adviestitels toe en voorkomt dubbele leeslijstitems @s
         has: page.getByRole('heading', { name: title, exact: true }),
       })
 
+    // In CI draait geen recommender: het advies krijgt een vast antwoord.
+    // Het boek is de TC-07-fixture, die echt in de testdatabase staat.
+    await page.route(`${apiUrl}/advies`, (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              literature: {
+                _id: '000000000000000000000007',
+                title: 'TC-07: testboek voor leesstatus',
+                author: 'TC-07 Testauteur',
+                type: 'Book',
+                description: 'Vaste fixture voor de leesstatus E2E-test.',
+                level: '2F',
+              },
+              reason: 'Vast testadvies',
+            },
+          ],
+        },
+      }),
+    )
+
     await page.goto('/literature')
     await expect(page.getByRole('heading', { name: 'Literatuur' })).toBeVisible()
     await page.getByLabel('Zoek in de collectie').fill(catalogTitle)

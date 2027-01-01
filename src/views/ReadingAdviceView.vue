@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import {
   addLiteratureToReadingList,
-  getLiterature,
-  getReadingProfile,
-  type Literature,
+  getAdvice,
+  getSimilarLiterature,
+  type AdviceItemDto as AdviceItem,
+  type LiteratureResponseDto as Literature,
 } from '@/api/generated/bookie'
 import { useAuthStore } from '@/stores/auth'
 import AppNavbar from '@/components/AppNavbar.vue'
@@ -14,48 +15,30 @@ import LiteratureDetailsDialog from '@/components/LiteratureDetailsDialog.vue'
 import AddToReadingListButton from '@/components/AddToReadingListButton.vue'
 
 const ADVICE_COUNT = 3
-const staticReason = 'Dit boek past bij jouw leesprofiel: het sluit aan op wat jij graag leest en op het niveau dat je hebt gekozen.'
 
 const authStore = useAuthStore()
-const allLiterature = ref<Literature[]>([])
-const advice = ref<Literature[]>([])
+const pool = ref<AdviceItem[]>([])
+const page = ref(0)
+const similar = ref<Record<string, AdviceItem[] | 'loading' | 'error'>>({})
 const selectedLiterature = ref<Literature | null>(null)
 const hasProfile = ref(false)
 const isLoading = ref(true)
-const isRefreshing = ref(false)
 const errorMessage = ref('')
 const readingListStatus = ref<Record<string, 'adding' | 'added' | 'already-added' | 'error'>>({})
-let refreshTimer: ReturnType<typeof setTimeout> | undefined
 
 const isStudent = computed(() => !!authStore.accessToken && authStore.role === 'STUDENT')
-const showSkeleton = computed(() => isLoading.value || isRefreshing.value)
+// De backend geeft meer dan 3 boeken terug; we tonen ze per 3.
+const advice = computed(() =>
+  pool.value.slice(page.value * ADVICE_COUNT, (page.value + 1) * ADVICE_COUNT),
+)
+const pageCount = computed(() => Math.ceil(pool.value.length / ADVICE_COUNT))
 
 function authHeaders() {
   return { headers: { Authorization: `Bearer ${authStore.accessToken}` } }
 }
 
-function pickAdvice(exclude: Literature[] = []) {
-  const excludedIds = new Set(exclude.map((item) => item._id))
-  let pool = allLiterature.value.filter((item) => !excludedIds.has(item._id))
-  if (pool.length < ADVICE_COUNT) pool = [...allLiterature.value]
-
-  // Fisher-Yates shuffle
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-      ;[pool[i], pool[j]] = [pool[j]!, pool[i]!]
-  }
-
-  advice.value = pool.slice(0, ADVICE_COUNT)
-}
-
 function newAdvice() {
-  if (isRefreshing.value) return
-
-  isRefreshing.value = true
-  refreshTimer = setTimeout(() => {
-    pickAdvice(advice.value)
-    isRefreshing.value = false
-  }, 600)
+  page.value = (page.value + 1) % pageCount.value
 }
 
 async function load() {
@@ -70,42 +53,38 @@ async function load() {
   }
 
   try {
-    const profileResult = await getReadingProfile(studentId, authHeaders())
+    const result = await getAdvice(authHeaders())
 
-    if (profileResult.status === 401) {
-      authStore.clearAccessToken()
-      errorMessage.value = 'Je sessie is verlopen. Log opnieuw in.'
-      return
-    }
-
-    if (profileResult.status === 404) {
+    if (result.status === 200) {
+      hasProfile.value = true
+      pool.value = result.data.items
+      page.value = 0
+    } else if (result.status === 404) {
+      // Nog geen leesprofiel.
       hasProfile.value = false
-      return
-    }
-
-    if (profileResult.status !== 200) {
-      errorMessage.value = profileResult.data.message || 'Je leesprofiel kon niet worden geladen.'
-      return
-    }
-
-    hasProfile.value = true
-
-    const literatureResult = await getLiterature(authHeaders())
-
-    if (literatureResult.status === 200) {
-      allLiterature.value = literatureResult.data
-      pickAdvice()
-    } else if (literatureResult.status === 401) {
+    } else if (result.status === 401) {
       authStore.clearAccessToken()
       errorMessage.value = 'Je sessie is verlopen. Log opnieuw in.'
     } else {
-      errorMessage.value = literatureResult.data.message || 'De literatuur kon niet worden geladen.'
+      errorMessage.value = result.data.message || 'Je leesadvies kon niet worden geladen.'
     }
   } catch (error: unknown) {
     console.error('Loading reading advice failed:', error)
     errorMessage.value = 'Je leesadvies kon niet worden geladen.'
   } finally {
     isLoading.value = false
+  }
+}
+
+async function showSimilar(literatureId: string) {
+  similar.value[literatureId] = 'loading'
+
+  try {
+    const result = await getSimilarLiterature(literatureId, authHeaders())
+    similar.value[literatureId] = result.status === 200 ? result.data.items : 'error'
+  } catch (error: unknown) {
+    console.error('Loading similar literature failed:', error)
+    similar.value[literatureId] = 'error'
   }
 }
 
@@ -136,7 +115,6 @@ async function addToReadingList(item: Literature) {
 }
 
 onMounted(load)
-onBeforeUnmount(() => clearTimeout(refreshTimer))
 </script>
 
 <template>
@@ -147,13 +125,13 @@ onBeforeUnmount(() => clearTimeout(refreshTimer))
       <div class="advice-heading">
         <h1 id="advice-title">Mijn leesadvies</h1>
         <button
-v-if="hasProfile && !isLoading && !errorMessage" class="refresh-button" type="button"
-          :disabled="isRefreshing" @click="newAdvice">
+v-if="hasProfile && !isLoading && !errorMessage && pageCount > 1" class="refresh-button" type="button"
+          @click="newAdvice">
           Nieuw advies
         </button>
       </div>
 
-      <LiteratureListSkeleton v-if="showSkeleton" :count="ADVICE_COUNT" loading-label="Leesadvies laden..." />
+      <LiteratureListSkeleton v-if="isLoading" :count="ADVICE_COUNT" loading-label="Leesadvies laden..." />
 
       <section v-else-if="errorMessage" class="error-state" role="alert">
         <p>{{ errorMessage }}</p>
@@ -166,13 +144,37 @@ v-if="hasProfile && !isLoading && !errorMessage" class="refresh-button" type="bu
         <RouterLink class="profile-link" to="/reading-profile">Leesprofiel invullen</RouterLink>
       </section>
 
-      <p v-else-if="advice.length === 0" class="state-message">Er is nog geen literatuur beschikbaar.</p>
+      <p v-else-if="advice.length === 0" class="state-message">We hebben nog geen boeken gevonden die bij je passen.</p>
 
       <div v-else class="advice-list" aria-label="Leesadvies">
-        <LiteratureItem v-for="item in advice" :key="item._id" :literature="item" @select="selectedLiterature = item">
+        <LiteratureItem
+v-for="{ literature, reason } in advice" :key="literature._id" :literature="literature"
+          @select="selectedLiterature = literature">
           <template #controls>
-            <p class="advice-reason"><strong>Waarom dit boek?</strong> {{ staticReason }}</p>
-            <AddToReadingListButton :status="readingListStatus[item._id]" @activate="addToReadingList(item)" />
+            <p class="advice-reason"><strong>Waarom dit boek?</strong> {{ reason }}</p>
+            <AddToReadingListButton
+:status="readingListStatus[literature._id]"
+              @activate="addToReadingList(literature)" />
+            <button
+class="similar-button" type="button" :disabled="similar[literature._id] === 'loading'"
+              @click="showSimilar(literature._id)">
+              Vergelijkbare boeken
+            </button>
+
+            <p v-if="similar[literature._id] === 'loading'" class="similar-state">Laden...</p>
+            <p v-else-if="similar[literature._id] === 'error'" class="similar-state" role="alert">
+              Vergelijkbare boeken konden niet worden geladen.
+            </p>
+            <p v-else-if="similar[literature._id]?.length === 0" class="similar-state">
+              Geen vergelijkbare boeken gevonden.
+            </p>
+            <ul v-else-if="similar[literature._id]" class="similar-list">
+              <li v-for="other in (similar[literature._id] as AdviceItem[])" :key="other.literature._id">
+                <button type="button" @click="selectedLiterature = other.literature">
+                  {{ other.literature.title }}
+                </button>
+              </li>
+            </ul>
           </template>
         </LiteratureItem>
       </div>
@@ -248,11 +250,6 @@ v-if="selectedLiterature" :literature="selectedLiterature"
   cursor: pointer;
 }
 
-.refresh-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .refresh-button:focus-visible,
 .profile-link:focus-visible {
   outline: 3px solid var(--mint);
@@ -269,6 +266,26 @@ v-if="selectedLiterature" :literature="selectedLiterature"
   color: #4d5b53;
   font-size: 14px;
   line-height: 1.5;
+}
+
+.similar-button,
+.similar-list button {
+  border: 0;
+  background: transparent;
+  color: var(--forest);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.similar-state,
+.similar-list {
+  flex-basis: 100%;
+  margin: 0;
+  color: #4d5b53;
+  font-size: 14px;
 }
 
 .advice-reason strong {

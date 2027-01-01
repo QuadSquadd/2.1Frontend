@@ -1,4 +1,4 @@
-import type { ReadingProfileDesiredLength } from '@/api/generated/bookie'
+import type { UpsertReadingProfileDtoDesiredLength as ReadingProfileDesiredLength } from '@/api/generated/bookie'
 
 export const readingLengths = [
   { id: 'short', label: 'Kort' },
